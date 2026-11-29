@@ -1,0 +1,73 @@
+name: Svoy
+options:
+  bundleIdPrefix: info.codix
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    DEVELOPMENT_TEAM: MXST7DT8VQ
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    ENABLE_BITCODE: NO
+    OTHER_LDFLAGS: ["-lresolv"]
+targets:
+  Svoy:
+    type: application
+    platform: iOS
+    sources: [App]
+    dependencies:
+      - target: SvoyTunnel
+        embed: true
+      - framework: Frameworks/Svoycore.xcframework
+        embed: false
+      - sdk: NetworkExtension.framework
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Свой
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UIUserInterfaceStyle: Dark
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        ITSAppUsesNonExemptEncryption: false
+        LSApplicationCategoryType: public.app-category.utilities
+    entitlements:
+      path: App/Svoy.entitlements
+      properties:
+        com.apple.developer.networking.networkextension: [packet-tunnel-provider]
+        com.apple.security.application-groups: [group.info.codix.svoy]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: info.codix.svoy
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1"
+  SvoyTunnel:
+    type: app-extension
+    platform: iOS
+    sources: [Tunnel]
+    dependencies:
+      - framework: Frameworks/Svoycore.xcframework
+        embed: false
+      - sdk: NetworkExtension.framework
+    info:
+      path: Tunnel/Info.plist
+      properties:
+        CFBundleDisplayName: SvoyTunnel
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.networkextension.packet-tunnel
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).PacketTunnelProvider
+    entitlements:
+      path: Tunnel/SvoyTunnel.entitlements
+      properties:
+        com.apple.developer.networking.networkextension: [packet-tunnel-provider]
+        com.apple.security.application-groups: [group.info.codix.svoy]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: info.codix.svoy.tunnel
+        TARGETED_DEVICE_FAMILY: "1"
