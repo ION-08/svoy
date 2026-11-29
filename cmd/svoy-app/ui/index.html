@@ -408,7 +408,7 @@ $("actBtn").onclick = async()=>{ const b=$("actBtn"); b.disabled=true; b.textCon
   b.disabled=false; b.textContent="Активировать"; };
 $("code").addEventListener("keydown",e=>{ if(e.key==="Enter") $("actBtn").click(); });
 addEventListener("keydown",e=>{ if(e.key==="Escape") $("drawer").classList.remove("open"); });
-refresh(); ping(); setInterval(refresh,1000); setInterval(ping,30000);
+api("/api/opened").catch(()=>{}); refresh(); ping(); setInterval(refresh,1000); setInterval(ping,30000);
 </script>
 </body>
 </html>

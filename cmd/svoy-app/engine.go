@@ -442,7 +442,12 @@ func (e *engine) restartIfRunning() {
 
 // background: periodic config refresh; refresh sooner if nothing works.
 func (e *engine) background() {
-	last := time.Time{}
+	// fresh server list right after start
+	if changed, err := e.refresh(); err == nil && changed {
+		e.addEvent("получен новый список серверов")
+		e.restartIfRunning()
+	}
+	last := time.Now()
 	for {
 		time.Sleep(10 * time.Second)
 		e.mu.Lock()
@@ -588,6 +593,16 @@ func (e *engine) handler() http.Handler {
 		return json.NewDecoder(io.LimitReader(r.Body, 1<<16)).Decode(v)
 	}
 	api("/api/state", func(r *http.Request) (any, error) { return e.snapshot(r.URL.Query().Has("events")), nil })
+	api("/api/opened", func(r *http.Request) (any, error) {
+		// window opened: refresh the server list in the background
+		go func() {
+			if changed, err := e.refresh(); err == nil && changed {
+				e.addEvent("получен новый список серверов")
+				e.restartIfRunning()
+			}
+		}()
+		return map[string]bool{"ok": true}, nil
+	})
 	api("/api/activate", func(r *http.Request) (any, error) {
 		var q struct{ Code string }
 		body(r, &q)
