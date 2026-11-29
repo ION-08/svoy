@@ -1,0 +1,31 @@
+name: windows-app
+on:
+  push:
+    branches: [main]
+    paths: ["cmd/svoy-app/**", "internal/**", "deploy/build-windows.sh", ".github/workflows/windows.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: "1.24" }
+      - name: Test
+        run: go test ./cmd/svoy-app/ ./internal/proto/
+      - name: Build Svoy.exe
+        run: |
+          mkdir -p out
+          OUT=$PWD/out ./deploy/build-windows.sh "$(date -u +%Y.%m.%d.%H%M)"
+      - name: Publish to branch builds
+        run: |
+          git config user.name "svoy-ci"; git config user.email "ci@users.noreply.github.com"
+          cp out/Svoy.exe /tmp/Svoy.exe; sha256sum /tmp/Svoy.exe | cut -d' ' -f1 > /tmp/Svoy.exe.sha256
+          git checkout --orphan builds
+          git rm -rf --quiet .
+          cp /tmp/Svoy.exe /tmp/Svoy.exe.sha256 .
+          git add Svoy.exe Svoy.exe.sha256
+          git commit -qm "Svoy.exe from ${GITHUB_SHA::8}"
+          git push -f origin builds

@@ -19,6 +19,6 @@ GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath \
   -ldflags "-s -w -H windowsgui -X main.pubKeyB64=$PUBKEY -X main.version=$VER" \
   -o "$TMP/Svoy.exe" ./cmd/svoy-app
 rm -f cmd/svoy-app/wintun.dll
-install -D -m 0644 "$TMP/Svoy.exe" "$OUT/Svoy.exe"
+mkdir -p "$OUT"; install -m 0644 "$TMP/Svoy.exe" "$OUT/Svoy.exe"
 sha256sum "$OUT/Svoy.exe"
 echo "published $OUT/Svoy.exe version $VER"
