@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Svoy" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#FF06120F</item>
+        <item name="android:statusBarColor">#FF072A22</item>
+        <item name="android:navigationBarColor">#FF06120F</item>
+    </style>
+</resources>

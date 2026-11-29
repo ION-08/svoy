@@ -3,3 +3,8 @@ dist/
 cmd/svoy-app/wintun.dll
 *.exe
 *.syso
+android/app/libs/
+android/app/build/
+android/.gradle/
+android/build/
+*.jks
