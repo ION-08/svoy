@@ -1,8 +1,5 @@
 name: windows-app
 on:
-  push:
-    branches: [main]
-    paths: ["cmd/svoy-app/**", "internal/**", "deploy/build-windows.sh", ".github/workflows/windows.yml"]
   workflow_dispatch:
 permissions:
   contents: write
