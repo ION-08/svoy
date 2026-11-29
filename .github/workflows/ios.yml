@@ -5,6 +5,8 @@ on:
     paths: ["ios/**", "mobile/**", "internal/**", ".github/workflows/ios.yml"]
   workflow_dispatch:
 concurrency: { group: ios, cancel-in-progress: true }
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: macos-15
@@ -53,4 +55,16 @@ jobs:
             -exportOptionsPlist ExportOptions.plist -exportPath $RUNNER_TEMP/export \
             -allowProvisioningUpdates \
             -authenticationKeyPath ~/private_keys/AuthKey_${ASC_KEY_ID}.p8 \
-            -authenticationKeyID $ASC_KEY_ID -authenticationKeyIssuerID $ASC_ISSUER_ID
+            -authenticationKeyID $ASC_KEY_ID -authenticationKeyIssuerID $ASC_ISSUER_ID > $RUNNER_TEMP/upload.log 2>&1 \
+            || { grep -E "error|Error" $RUNNER_TEMP/upload.log | head -40; exit 1; }
+          tail -5 $RUNNER_TEMP/upload.log
+      - name: Publish log (always)
+        if: always()
+        run: |
+          mkdir -p /tmp/ci && cd /tmp/ci
+          cp $RUNNER_TEMP/*.log . 2>/dev/null || true
+          echo "run ${{ github.run_number }} ${{ github.sha }} ${{ job.status }} $(date -u)" > status.txt
+          git init -q && git checkout -q -b ci-logs
+          git -c user.name=svoy-ci -c user.email=ci@users.noreply.github.com add -A
+          git -c user.name=svoy-ci -c user.email=ci@users.noreply.github.com commit -qm "ios log ${{ github.run_number }}"
+          git push -qf https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }} HEAD:ci-logs
