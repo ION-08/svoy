@@ -2,7 +2,7 @@ name: ios-testflight
 on:
   push:
     branches: [main]
-    paths: ["ios/**", "mobile/**", "internal/**", ".github/workflows/ios.yml"]
+    paths: ["ios/RUN"]
   workflow_dispatch:
 concurrency: { group: ios, cancel-in-progress: true }
 permissions:
@@ -15,7 +15,7 @@ jobs:
       run:
         shell: bash
     env:
-      ASC_KEY_ID: Y535QUTRGM
+      ASC_KEY_ID: ${{ vars.ASC_KEY_ID || 'Y535QUTRGM' }}
       ASC_ISSUER_ID: 9c4981a8-0b48-45c0-8b1d-5d0c74b50a81
     steps:
       - uses: actions/checkout@v4
