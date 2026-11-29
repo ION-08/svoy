@@ -109,20 +109,85 @@ struct HouseLogo: View {
 
 // MARK: - Home
 
-struct Pin: Identifiable { let id = 1; let c: CLLocationCoordinate2D }
+enum Tab { case vpn, servers, settings }
 
 struct HomeView: View {
     @EnvironmentObject var vpn: VPN
-    @State private var region = MKCoordinateRegion(center: .init(latitude: 46, longitude: 60), span: .init(latitudeDelta: 30, longitudeDelta: 30))
-    @State private var showServers = false
-    @State private var showSettings = false
-    @State private var pulse = false
+    @State private var tab: Tab = .vpn
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            BackgroundView()
+            Group {
+                switch tab {
+                case .vpn: VPNScreen(openServers: { tab = .servers })
+                case .servers: ServersScreen(done: { tab = .vpn })
+                case .settings: SettingsScreen()
+                }
+            }
+            .padding(.bottom, 92)
+            TabBar(tab: $tab).padding(.horizontal, 18).padding(.bottom, 6)
+        }
+    }
+}
+
+struct BackgroundView: View {
+    @EnvironmentObject var vpn: VPN
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [Color(red: 0.03, green: 0.16, blue: 0.13), Color(red: 0.02, green: 0.09, blue: 0.08), Color(red: 0.015, green: 0.05, blue: 0.05)],
+                           startPoint: .top, endPoint: .bottom)
+            // faint globe
+            Circle().stroke(Color.white.opacity(0.04), lineWidth: 1).frame(width: 520, height: 520).offset(x: 140, y: -120)
+            ForEach(0..<6) { i in
+                Ellipse().stroke(Color.white.opacity(0.03), lineWidth: 1)
+                    .frame(width: CGFloat(520 - i * 80), height: 520).offset(x: 140, y: -120)
+            }
+            Circle().fill(Color.acc.opacity(vpn.status == .connected ? 0.16 : 0.06)).frame(width: 360, height: 360)
+                .blur(radius: 90).offset(y: -170)
+        }.ignoresSafeArea()
+    }
+}
+
+struct TabBar: View {
+    @Binding var tab: Tab
+    var body: some View {
+        HStack(spacing: 0) {
+            item(.vpn, "bolt.shield.fill", "VPN")
+            item(.servers, "globe.europe.africa.fill", "Серверы")
+            item(.settings, "gearshape.fill", "Настройки")
+        }
+        .padding(8)
+        .background(.ultraThinMaterial.opacity(0.9))
+        .background(Color(red: 0.05, green: 0.16, blue: 0.14).opacity(0.85))
+        .clipShape(Capsule())
+        .overlay(Capsule().stroke(Color.acc.opacity(0.18), lineWidth: 1))
+        .shadow(color: .black.opacity(0.4), radius: 20, y: 10)
+    }
+    func item(_ t: Tab, _ icon: String, _ title: String) -> some View {
+        Button { withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { tab = t } } label: {
+            VStack(spacing: 4) {
+                Image(systemName: icon).font(.system(size: 19, weight: .semibold))
+                Text(title).font(.system(size: 11, weight: .medium))
+            }
+            .foregroundColor(tab == t ? .acc : Color(white: 0.75))
+            .frame(maxWidth: .infinity).padding(.vertical, 10)
+            .background(tab == t ? Capsule().fill(Color.acc.opacity(0.14)) : nil)
+            .overlay(tab == t ? Capsule().stroke(Color.acc.opacity(0.5), lineWidth: 1) : nil)
+        }
+    }
+}
+
+struct VPNScreen: View {
+    @EnvironmentObject var vpn: VPN
+    var openServers: () -> Void
+    @State private var spin = false
+    @State private var now = Date()
+    let tick = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     var phase: String {
         switch vpn.status {
         case .connected: return vpn.tunnel.state == "reconnecting" ? "busy" : (vpn.tunnel.state == "error" ? "err" : "on")
-        case .connecting, .reasserting: return "busy"
-        case .disconnecting: return "busy"
+        case .connecting, .reasserting, .disconnecting: return "busy"
         default: return "off"
         }
     }
@@ -130,115 +195,122 @@ struct HomeView: View {
         let s = vpn.servers
         return s.first { $0.name == vpn.tunnel.server } ?? s.first { $0.name == vpn.info.server } ?? s.first
     }
-    var tint: Color { ["on": .acc, "busy": .warn, "err": .bad][phase] ?? Color(white: 0.45) }
+    var tint: Color { ["on": .acc, "busy": .warn, "err": .bad][phase] ?? Color(white: 0.5) }
+    var elapsed: String {
+        guard phase == "on", let s = vpn.tunnel.since, let d = ISO8601DateFormatter().date(from: s) else { return "00:00:00" }
+        let t = Int(max(0, now.timeIntervalSince(d)))
+        return String(format: "%02d:%02d:%02d", t / 3600, t % 3600 / 60, t % 60)
+    }
 
     var body: some View {
-        ZStack {
-            Color.bg.ignoresSafeArea()
-            Map(coordinateRegion: $region, interactionModes: [], annotationItems: current.map { [Pin(c: Places.coord($0))] } ?? []) { p in
-                MapAnnotation(coordinate: p.c) {
-                    ZStack {
-                        Circle().stroke(tint, lineWidth: 2).frame(width: 90, height: 90)
-                            .scaleEffect(pulse ? 1.6 : 0.3).opacity(phase == "off" ? 0 : (pulse ? 0 : 0.9))
-                        Circle().fill(.white).frame(width: 14, height: 14)
-                            .overlay(Circle().stroke(tint, lineWidth: 7)).shadow(color: tint, radius: phase == "on" ? 14 : 0)
+        ScrollView(showsIndicators: false) {
+            VStack(spacing: 22) {
+                Text(elapsed).font(.system(size: 44, weight: .bold, design: .rounded)).monospacedDigit()
+                    .foregroundColor(phase == "on" ? .white : Color(white: 0.55)).padding(.top, 18)
+                powerButton
+                statusLine
+                if let e = errorText {
+                    Text(e).font(.footnote).foregroundColor(Color(red: 0.95, green: 0.8, blue: 0.8))
+                        .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Color(red: 0.25, green: 0.08, blue: 0.1).opacity(0.7)).cornerRadius(14)
+                }
+                serverCard
+            }
+            .padding(.horizontal, 20).padding(.bottom, 20)
+        }
+        .onReceive(tick) { now = $0 }
+        .onAppear { spin = true }
+    }
+
+    var powerButton: some View {
+        Button {
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            if vpn.status == .disconnected || vpn.status == .invalid { vpn.connect() } else { vpn.disconnect() }
+        } label: {
+            ZStack {
+                Circle().fill(RadialGradient(colors: [Color(red: 0.06, green: 0.2, blue: 0.17), Color(red: 0.03, green: 0.11, blue: 0.1)], center: .center, startRadius: 10, endRadius: 130))
+                    .frame(width: 236, height: 236)
+                Circle().stroke(Color.white.opacity(0.06), lineWidth: 1).frame(width: 236, height: 236)
+                Circle().stroke(tint.opacity(phase == "off" ? 0.25 : 1), lineWidth: 5).frame(width: 212, height: 212)
+                    .shadow(color: tint.opacity(phase == "on" ? 0.9 : 0), radius: 16)
+                if phase == "busy" {
+                    Circle().trim(from: 0, to: 0.25).stroke(Color.white, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                        .frame(width: 212, height: 212).rotationEffect(.degrees(spin ? 360 : 0))
+                        .animation(.linear(duration: 1).repeatForever(autoreverses: false), value: spin)
+                }
+                Circle().stroke(Color.white.opacity(0.05), lineWidth: 1).frame(width: 170, height: 170)
+                VStack(spacing: 10) {
+                    Image(systemName: "house.fill").font(.system(size: 22, weight: .bold)).foregroundColor(tint.opacity(0.9))
+                    Image(systemName: "power").font(.system(size: 52, weight: .medium)).foregroundColor(.white)
+                    Text(buttonTitle).font(.system(size: 15, weight: .medium)).foregroundColor(Color(white: 0.85))
+                }
+            }
+        }.buttonStyle(.plain)
+    }
+
+    var buttonTitle: String {
+        switch phase { case "on": return "Отключить"; case "busy": return "Подключение…"; case "err": return "Отключить"; default: return "Подключить" }
+    }
+
+    var statusLine: some View {
+        HStack(spacing: 6) {
+            Image(systemName: phase == "on" ? "lock.fill" : "lock.open.fill")
+            Text(["on": "Защищено", "busy": "Устанавливаем защиту…", "err": "Нет связи — интернет заблокирован"][phase] ?? "Не защищено")
+                .fontWeight(.semibold)
+        }.foregroundColor(tint).font(.subheadline)
+    }
+
+    var serverCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                if let c = current {
+                    Text(Places.flag(Places.cc(c))).font(.system(size: 30))
+                        .frame(width: 42, height: 42).background(Circle().fill(Color.white.opacity(0.06)))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(Places.country(c)).font(.system(size: 19, weight: .bold))
+                        HStack(spacing: 8) {
+                            Text(c.city?.isEmpty == false ? c.city! : c.name).foregroundColor(Color(white: 0.85))
+                            HStack(spacing: 4) { Circle().fill(Color.acc).frame(width: 6, height: 6); Text(vpn.mode == "manual" ? "Выбран" : "Оптимальный") }
+                                .font(.caption2.weight(.semibold)).foregroundColor(.acc)
+                                .padding(.horizontal, 8).padding(.vertical, 3).background(Capsule().fill(Color.acc.opacity(0.14)))
+                        }
                     }
                 }
-            }
-            .ignoresSafeArea()
-            .saturation(0.2).brightness(-0.12)
-            LinearGradient(colors: [phase == "on" ? Color(red: 0.05, green: 0.23, blue: 0.19).opacity(0.95) : Color.bg.opacity(0.9), .clear, .clear, Color.bg],
-                           startPoint: .top, endPoint: .bottom).ignoresSafeArea().allowsHitTesting(false)
-
-            VStack(spacing: 0) {
-                header.padding(.top, 8)
                 Spacer()
-                bottom
+                Button(action: openServers) {
+                    HStack(spacing: 4) { Text("Сменить"); Image(systemName: "chevron.right") }.font(.subheadline).foregroundColor(Color(white: 0.85))
+                }
+            }
+            HStack {
+                Image(systemName: "mappin.and.ellipse").foregroundColor(.acc)
+                Text("IP: ").foregroundColor(.acc) + Text(phase == "on" ? (current?.ip ?? "—") : "—").foregroundColor(Color(white: 0.85))
+                Spacer()
+                let ms = phase == "on" ? (vpn.tunnel.rtt_ms ?? 0) : (current.flatMap { vpn.pings[$0.name] } ?? 0)
+                if ms > 0 {
+                    Text("\(ms) мс").font(.caption).foregroundColor(.mute)
+                    SignalBars(level: ms < 80 ? 4 : ms < 150 ? 3 : ms < 300 ? 2 : 1)
+                }
+            }.font(.subheadline)
+            Divider().background(Color.white.opacity(0.08))
+            HStack(spacing: 0) {
+                feature("eye.slash.fill", "РЕАЛЬНЫЙ IP", phase == "on" ? "Скрыт" : "Виден")
+                Divider().frame(height: 46).background(Color.white.opacity(0.08))
+                feature("checkmark.shield.fill", "ЗАЩИТА", phase == "on" ? "Да" : "Нет")
+                Divider().frame(height: 46).background(Color.white.opacity(0.08))
+                feature("lock.fill", "ТРАФИК", phase == "on" ? fmtBytes((vpn.tunnel.bytes_down ?? 0) + (vpn.tunnel.bytes_up ?? 0)) : "—")
             }
         }
-        .onAppear { center(); withAnimation(.easeOut(duration: 2.2).repeatForever(autoreverses: false)) { pulse = true } }
-        .onChange(of: current?.name) { _ in center() }
-        .sheet(isPresented: $showServers) { ServersSheet().environmentObject(vpn) }
-        .sheet(isPresented: $showSettings) { SettingsSheet().environmentObject(vpn) }
+        .padding(18)
+        .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Color(red: 0.04, green: 0.13, blue: 0.11).opacity(0.85)))
+        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).stroke(Color.acc.opacity(0.16), lineWidth: 1))
     }
 
-    func center() {
-        guard let c = current else { return }
-        let co = Places.coord(c)
-        withAnimation(.easeInOut(duration: 1.2)) {
-            region = MKCoordinateRegion(center: .init(latitude: co.latitude - 3, longitude: co.longitude), span: .init(latitudeDelta: 22, longitudeDelta: 22))
-        }
-    }
-
-    var header: some View {
+    func feature(_ icon: String, _ k: String, _ v: String) -> some View {
         VStack(spacing: 6) {
-            if let c = current {
-                HStack(spacing: 10) {
-                    Text(Places.flag(Places.cc(c))).font(.system(size: 34))
-                    Text(Places.country(c)).font(.system(size: 30, weight: .bold))
-                }
-                Text([c.name, c.city ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")
-                     + (phase == "on" && (vpn.tunnel.rtt_ms ?? 0) > 0 ? " · \(vpn.tunnel.rtt_ms!) мс" : ""))
-                    .foregroundColor(Color(white: 0.8)).font(.subheadline)
-            }
-        }
-    }
-
-    var stateText: String {
-        switch phase {
-        case "on": return "Защищено"
-        case "busy": return vpn.status == .connecting ? "Подключение…" : "Восстанавливаем связь…"
-        case "err": return "Нет связи"
-        default: return "Не защищено"
-        }
-    }
-
-    var bottom: some View {
-        VStack(spacing: 16) {
-            Button {
-                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-                if vpn.status == .disconnected || vpn.status == .invalid { vpn.connect() } else { vpn.disconnect() }
-            } label: {
-                ZStack {
-                    Circle().fill(phase == "off" ? AnyShapeStyle(LinearGradient(colors: [.acc, .acc2], startPoint: .topLeading, endPoint: .bottomTrailing)) : AnyShapeStyle(Color.panel2))
-                        .frame(width: 96, height: 96)
-                        .shadow(color: (phase == "off" ? Color.acc2 : tint).opacity(0.5), radius: 20, y: 6)
-                    Image(systemName: "power").font(.system(size: 36, weight: .bold))
-                        .foregroundColor(phase == "off" ? Color(red: 0.02, green: 0.15, blue: 0.11) : tint)
-                }
-            }
-            HStack(spacing: 6) {
-                Image(systemName: phase == "on" ? "lock.fill" : "lock.open.fill")
-                Text(stateText).fontWeight(.semibold)
-                if phase == "on", let s = vpn.tunnel.since, let d = ISO8601DateFormatter().date(from: s) {
-                    Text("· " + fmtDur(Date().timeIntervalSince(d))).foregroundColor(.mute)
-                }
-            }.foregroundColor(tint)
-
-            if let e = errorText {
-                Text(e).font(.footnote).foregroundColor(Color(red: 0.9, green: 0.77, blue: 0.78))
-                    .padding(12).frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color(red: 0.16, green: 0.1, blue: 0.12)).cornerRadius(12)
-            }
-
-            VStack(spacing: 12) {
-                HStack {
-                    stat("IP выхода", phase == "on" ? (current?.ip ?? "—") : "—")
-                    stat("Отклик", phase == "on" && (vpn.tunnel.rtt_ms ?? 0) > 0 ? "\(vpn.tunnel.rtt_ms!) мс" : "—")
-                }
-                HStack {
-                    stat("↓ Скорость", phase == "on" ? fmtRate(vpn.speedDown) : "—")
-                    stat("Всего", vpn.status == .connected ? fmtBytes((vpn.tunnel.bytes_down ?? 0) + (vpn.tunnel.bytes_up ?? 0)) : "—")
-                }
-            }
-            .padding(16).background(Color.panel.opacity(0.92)).cornerRadius(18)
-
-            HStack(spacing: 12) {
-                pill("globe", "Серверы") { showServers = true; Task { await vpn.ping() } }
-                pill("gearshape.fill", "Настройки") { showSettings = true }
-            }
-        }
-        .padding(.horizontal, 18).padding(.bottom, 10)
+            Image(systemName: icon).foregroundColor(.acc)
+            Text(k).font(.system(size: 10, weight: .medium)).foregroundColor(.mute)
+            Text(v).font(.system(size: 15, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
+        }.frame(maxWidth: .infinity)
     }
 
     var errorText: String? {
@@ -248,19 +320,16 @@ struct HomeView: View {
         for (k, v) in vpn.tunnel.server_errors ?? [:] { t += "\n• \(k): \(ru(v))" }
         return t
     }
+}
 
-    func stat(_ k: String, _ v: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(k).font(.caption).foregroundColor(.mute)
-            Text(v).font(.system(.body, design: .rounded).weight(.semibold)).monospacedDigit()
-        }.frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    func pill(_ icon: String, _ title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack { Image(systemName: icon); Text(title).fontWeight(.semibold) }
-                .frame(maxWidth: .infinity).padding(14).background(Color.panel).cornerRadius(14)
-                .foregroundColor(.white)
+struct SignalBars: View {
+    var level: Int
+    var body: some View {
+        HStack(alignment: .bottom, spacing: 2) {
+            ForEach(1...4, id: \.self) { i in
+                RoundedRectangle(cornerRadius: 1).fill(i <= level ? Color.acc : Color.white.opacity(0.15))
+                    .frame(width: 3, height: CGFloat(4 + i * 3))
+            }
         }
     }
 }
@@ -275,9 +344,10 @@ func ru(_ t: String) -> String {
 
 // MARK: - Servers
 
-struct ServersSheet: View {
+struct ServersScreen: View {
     @EnvironmentObject var vpn: VPN
-    @Environment(\.dismiss) var dismiss
+    var done: () -> Void
+    func dismiss() { done() }
     var body: some View {
         NavigationView {
             List {
@@ -312,17 +382,19 @@ struct ServersSheet: View {
                     }
                 }
             }
-            .navigationTitle("Серверы").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Готово") { dismiss() } } }
+            .scrollContentBackground(.hidden)
+            .navigationTitle("Серверы")
+            .refreshable { await vpn.ping() }
+            .task { await vpn.ping() }
         }
     }
 }
 
 // MARK: - Settings
 
-struct SettingsSheet: View {
+struct SettingsScreen: View {
     @EnvironmentObject var vpn: VPN
-    @Environment(\.dismiss) var dismiss
+    func dismiss() {}
     @State private var confirmLogout = false
     var body: some View {
         NavigationView {
@@ -346,8 +418,8 @@ struct SettingsSheet: View {
                     Button("Выйти из аккаунта", role: .destructive) { confirmLogout = true }
                 }
             }
-            .navigationTitle("Настройки").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Готово") { dismiss() } } }
+            .scrollContentBackground(.hidden)
+            .navigationTitle("Настройки")
             .confirmationDialog("Выйти? Для повторного входа понадобится новый код.", isPresented: $confirmLogout, titleVisibility: .visible) {
                 Button("Выйти", role: .destructive) { vpn.logout(); dismiss() }
             }
