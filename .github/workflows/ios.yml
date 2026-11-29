@@ -44,9 +44,7 @@ jobs:
           cd ios
           xcodebuild archive -project Svoy.xcodeproj -scheme Svoy -configuration Release \
             -destination generic/platform=iOS -archivePath $RUNNER_TEMP/Svoy.xcarchive \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath ~/private_keys/AuthKey_${ASC_KEY_ID}.p8 \
-            -authenticationKeyID $ASC_KEY_ID -authenticationKeyIssuerID $ASC_ISSUER_ID \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO PROVISIONING_PROFILE_SPECIFIER= \
             CURRENT_PROJECT_VERSION=${{ github.run_number }} > $RUNNER_TEMP/archive.log 2>&1 \
             || { grep -E "error:|warning: .*(provision|sign)|requires a provisioning|No profiles|No Account" $RUNNER_TEMP/archive.log | sort -u | head -60; tail -40 $RUNNER_TEMP/archive.log; exit 1; }
           tail -5 $RUNNER_TEMP/archive.log

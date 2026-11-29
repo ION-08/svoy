@@ -25,3 +25,7 @@ if d.get("data"):
 st, d = api("POST", "/v1/devices", {"data": {"type": "devices", "attributes": {
     "name": "Svoy CI placeholder", "platform": "IOS", "udid": "00008110-0011223344556677"}}})
 print("register:", st, json.dumps(d)[:300])
+
+for path in ["/v1/users?limit=3", "/v1/certificates?limit=10", "/v1/bundleIds?filter[identifier]=info.codix.svoy", "/v1/profiles?limit=5"]:
+    st, d = api("GET", path)
+    print(path, st, json.dumps(d)[:400])
