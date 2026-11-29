@@ -108,8 +108,36 @@ func main() {
 	}
 }
 
+func engineVersion() string {
+	c := http.Client{Timeout: 700 * time.Millisecond}
+	r, err := c.Get(fmt.Sprintf("http://127.0.0.1:%d/api/version", uiPort))
+	if err != nil {
+		return ""
+	}
+	b, _ := io.ReadAll(r.Body)
+	r.Body.Close()
+	return strings.TrimSpace(string(b))
+}
+
+// stopEngine asks a running (older) engine to exit so the new version can take over.
+func stopEngine() {
+	tok, _ := os.ReadFile(filepath.Join(dataDir(), "ui.token"))
+	req, _ := http.NewRequest("POST", fmt.Sprintf("http://127.0.0.1:%d/api/quit", uiPort), nil)
+	req.Header.Set("X-Svoy-Token", strings.TrimSpace(string(tok)))
+	(&http.Client{Timeout: 3 * time.Second}).Do(req)
+	for t := time.Now(); time.Since(t) < 15*time.Second && engineUp(); time.Sleep(300 * time.Millisecond) {
+	}
+}
+
 // launcher runs as the normal user.
 func launcher(self string) {
+	if engineUp() && engineVersion() != version {
+		// A newer Svoy.exe was started: replace the running engine (one admin prompt).
+		stopEngine()
+		if err := shellExec("runas", self, "--engine --install"); err == nil {
+			waitEngine(60 * time.Second)
+		}
+	}
 	if !engineUp() {
 		started := false
 		if client.Hidden("schtasks", "/query", "/tn", "Svoy").Run() == nil {
@@ -139,7 +167,7 @@ func openWindow() {
 	for _, base := range []string{os.Getenv("ProgramFiles(x86)"), os.Getenv("ProgramFiles"), os.Getenv("LOCALAPPDATA")} {
 		edge := filepath.Join(base, "Microsoft", "Edge", "Application", "msedge.exe")
 		if _, err := os.Stat(edge); err == nil {
-			cmd := exec.Command(edge, "--app="+url, "--window-size=420,780", "--user-data-dir="+prof,
+			cmd := exec.Command(edge, "--app="+url, "--window-size=1180,760", "--user-data-dir="+prof,
 				"--no-first-run", "--no-default-browser-check", "--disable-features=Translate")
 			if cmd.Start() == nil {
 				return

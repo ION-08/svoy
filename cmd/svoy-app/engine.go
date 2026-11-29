@@ -57,6 +57,20 @@ type srvCfg struct {
 	Host string `json:"host"`
 	Addr string `json:"addr"`
 	SNI  string `json:"sni"`
+	// optional, for the map
+	Country string  `json:"country,omitempty"`
+	City    string  `json:"city,omitempty"`
+	Lat     float64 `json:"lat,omitempty"`
+	Lon     float64 `json:"lon,omitempty"`
+}
+
+type srvInfo struct {
+	Name    string  `json:"name"`
+	IP      string  `json:"ip"`
+	Country string  `json:"country"`
+	City    string  `json:"city,omitempty"`
+	Lat     float64 `json:"lat,omitempty"`
+	Lon     float64 `json:"lon,omitempty"`
 }
 
 type appCfg struct {
@@ -505,7 +519,7 @@ type uiState struct {
 	Version     string         `json:"version"`
 	DeviceName  string         `json:"device_name,omitempty"`
 	DeviceID    uint32         `json:"device_id,omitempty"`
-	Servers     []string       `json:"servers"`
+	Servers     []srvInfo      `json:"servers"`
 	Pings       map[string]int `json:"pings,omitempty"`
 	Mode        string         `json:"mode"`
 	Server      string         `json:"server"`
@@ -521,13 +535,14 @@ type uiState struct {
 func (e *engine) snapshot(withEvents bool) uiState {
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	u := uiState{Version: version, Servers: []string{}, Pings: e.pings, RunError: e.runErr}
+	u := uiState{Version: version, Servers: []srvInfo{}, Pings: e.pings, RunError: e.runErr}
 	if e.st != nil {
 		u.Activated, u.DeviceName, u.DeviceID = true, e.st.DeviceName, e.st.DeviceID
 		u.Mode, u.Server, u.AutoConnect = e.st.Mode, e.st.Server, e.st.AutoConnect
 		u.CfgVersion, u.LastRefresh = e.st.cfg.Version, e.st.LastRefresh
 		for _, s := range e.st.cfg.Servers {
-			u.Servers = append(u.Servers, s.Name)
+			ip, _, _ := net.SplitHostPort(s.Addr)
+			u.Servers = append(u.Servers, srvInfo{s.Name, ip, strings.ToUpper(s.Country), s.City, s.Lat, s.Lon})
 		}
 	}
 	if e.cl != nil {
@@ -552,6 +567,7 @@ func (e *engine) handler() http.Handler {
 		static.ServeHTTP(w, r)
 	})
 	mux.HandleFunc("/api/ping", func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, "svoy") })
+	mux.HandleFunc("/api/version", func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, version) })
 	api := func(path string, f func(r *http.Request) (any, error)) {
 		mux.HandleFunc(path, func(w http.ResponseWriter, r *http.Request) {
 			if r.Header.Get("X-Svoy-Token") != e.token || r.Method != "POST" {

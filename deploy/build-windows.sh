@@ -15,10 +15,16 @@ ZIP="$OUT/wintun-0.14.1.zip"
 echo "$ZIP_SHA  $ZIP" | sha256sum -c - >/dev/null || { echo "wintun zip SHA256 mismatch"; exit 1; }
 unzip -p "$ZIP" wintun/bin/amd64/wintun.dll > cmd/svoy-app/wintun.dll
 
+# Icon and version info for Svoy.exe (optional tool).
+if command -v go-winres >/dev/null; then
+  (cd cmd/svoy-app && go-winres simply --arch amd64 --icon icon.png --product-name "Svoy" \
+     --file-description "Svoy" --product-version "$VER" --file-version "$VER" --copyright "Svoy")
+fi
+
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath \
   -ldflags "-s -w -H windowsgui -X main.pubKeyB64=$PUBKEY -X main.version=$VER" \
   -o "$TMP/Svoy.exe" ./cmd/svoy-app
-rm -f cmd/svoy-app/wintun.dll
+rm -f cmd/svoy-app/wintun.dll cmd/svoy-app/*.syso
 mkdir -p "$OUT"; install -m 0644 "$TMP/Svoy.exe" "$OUT/Svoy.exe"
 sha256sum "$OUT/Svoy.exe"
 echo "published $OUT/Svoy.exe version $VER"
