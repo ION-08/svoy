@@ -1,5 +1,5 @@
 {
- "updated": 1795986564,
+ "updated": 1795988065,
  "files": {
   "windows": {
    "file": "Svoy.exe",
@@ -7,6 +7,14 @@
    "sha256": "e7a115ef0fa8154819d7bf5115a74aa1716a836a1ef11b39e1f1f1af42f79c41",
    "size": 7727616,
    "url": "https://raw.githubusercontent.com/ION-08/svoy/builds/Svoy.exe"
+  },
+  "android": {
+   "file": "Svoy.apk",
+   "version": "1.0.3",
+   "key": "temporary",
+   "sha256": "b94b93a4370979bddf2ba04756f670107fe72160d88d9620968c18ed339b2ec8",
+   "size": 18702071,
+   "url": "https://raw.githubusercontent.com/ION-08/svoy/builds/Svoy.apk"
   }
  }
 }
