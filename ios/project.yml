@@ -13,6 +13,9 @@ settings:
     SWIFT_VERSION: "5.0"
     ENABLE_BITCODE: NO
     OTHER_LDFLAGS: ["-lresolv"]
+  configs:
+    Release:
+      CODE_SIGN_IDENTITY: "Apple Distribution"
 targets:
   Svoy:
     type: application
