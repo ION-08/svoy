@@ -37,6 +37,8 @@ jobs:
         run: |
           mkdir -p ~/private_keys
           printf '%s\n' "${{ secrets.ASC_KEY_P8 }}" > ~/private_keys/AuthKey_${ASC_KEY_ID}.p8
+      - name: Ensure a registered device (for automatic signing)
+        run: pip3 install --break-system-packages -q pyjwt cryptography && python3 ios/ci/ensure_device.py
       - name: Archive
         run: |
           cd ios
