@@ -1,0 +1,25 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Тихие маршруты — пешие прогулки</title>
+<style>:root{--card:#fff;--acc:#1F6B55}*{box-sizing:border-box}body{margin:0;background:#F2F6F3;color:#16261F;font:17px/1.6 system-ui,sans-serif}
+header{max-width:1160px;margin:0 auto;padding:24px 32px;display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center}
+.logo{font-size:22px;font-weight:700}nav a{margin-left:20px;color:#1F6B55;text-decoration:none;font-size:15px}
+.hero{max-width:1160px;margin:0 auto;padding:12px 32px 40px;display:flex;flex-wrap:wrap;gap:36px;align-items:center}.hero>div{flex:1 1 400px}
+h1{font-size:42px;line-height:1.1;margin:0}.map{flex:1 1 420px;height:280px;border-radius:18px;background:#DCE7DF}
+main{max-width:1160px;margin:0 auto;padding:0 32px 48px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
+article{padding:20px;border-radius:16px;background:#fff}.k{font-size:12px;font-weight:600;color:#1F6B55}article h3{margin:8px 0 0;font-size:19px}.m{margin-top:10px;font-size:14px;color:#44574E}
+footer{text-align:center;font-size:13px;color:#44574E;padding:24px}.subwrap{max-width:1160px;margin:0 auto;padding:0 32px 56px}.sub{background:var(--card);border-radius:18px;padding:28px}.sub h2{margin:0 0 6px}.sub p{margin:0 0 12px}.sub .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.sub label{display:block;font-weight:600;font-size:14px}.sub input[type=email],.sub input:not([type]){display:block;width:100%;margin-top:6px;height:46px;border-radius:10px;border:1px solid #0002;padding:0 12px;font-size:16px;font-family:inherit;box-sizing:border-box}.sub .chk{display:flex;gap:8px;align-items:flex-start;margin:14px 0;font-weight:400}.sub button{height:46px;padding:0 22px;border:0;border-radius:10px;background:var(--acc);color:#fff;font-weight:600;font-size:16px;font-family:inherit;cursor:pointer}.sub-msg{font-weight:600;min-height:22px;margin-top:10px!important}</style></head><body>
+<header><div class="logo">Тихие маршруты</div><nav><a href="#routes">Маршруты</a><a href="/privacy.html">Конфиденциальность</a></nav></header>
+<section class="hero"><div><h1>Пешие прогулки по городу и за городом</h1><p>Проверенные маршруты на 1–4 часа: парки, набережные, старые районы. С расстоянием, перепадом высот и местами, где можно выпить кофе.</p></div>
+<svg class="map" viewBox="0 0 420 280" role="img" aria-label="Схема маршрута"><rect width="420" height="280" fill="#DCE7DF"/><path d="M30 240 C 90 190, 120 220, 170 160 S 260 110, 300 130 S 370 55, 395 40" fill="none" stroke="#1F6B55" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 12"/><circle cx="30" cy="240" r="9" fill="#1F6B55"/><circle cx="395" cy="40" r="9" fill="#C2552D"/></svg></section>
+<main id="routes"><div class="grid">
+<article><div class="k">Набережная</div><h3>Вдоль реки до старого моста</h3><div class="m">5,2 км · 1,5 ч · легко</div></article>
+<article><div class="k">Парк</div><h3>Кольцо вокруг трёх прудов</h3><div class="m">3,8 км · 1 ч · легко</div></article>
+<article><div class="k">Старый город</div><h3>Дворы и лестницы центра</h3><div class="m">6,5 км · 2 ч · средне</div></article>
+<article><div class="k">За городом</div><h3>Сосновый бор и смотровая</h3><div class="m">11 км · 3,5 ч · средне</div></article></div></main>
+<section class="subwrap"><form id="sub" class="sub" novalidate>
+<h2>Новые маршруты на почту</h2><p>Два раза в месяц — новый маршрут с картой.</p>
+<div class="row"><label>Имя<input name="name" autocomplete="given-name" maxlength="80"></label>
+<label>Email<input name="email" type="email" autocomplete="email" maxlength="120"></label></div>
+<label class="chk"><input type="checkbox" name="ok"> <span>Согласен с <a href="/privacy.html">политикой конфиденциальности</a>. Отписаться можно в любой момент.</span></label>
+<button type="submit">Подписаться</button><p class="sub-msg" aria-live="polite"></p></form></section>
+<footer>© Тихие маршруты. Гуляйте медленно.</footer><script src="/signup.js"></script></body></html>

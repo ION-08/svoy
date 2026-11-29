@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Тихие головоломки</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800;900&display=swap">
+<style>
+/* VOICE: friendly, calm arcade for five-minute breaks
+   IDEA: a small wooden game cabinet with four cartridges
+   PICTURE: the live game board itself, in a rounded "cabinet" housing
+   COLOUR and TYPE: deep indigo cabinet, sky ground, tangerine accent; Nunito rounded
+   LAYOUT: tabs row, board left, score/controls right; stacks on phone */
+:root{color-scheme:light dark;--bg:light-dark(#EAF0FB,#10142A);--ink:light-dark(#18204A,#E6EAFA);--soft:light-dark(#4A5378,#A9B1D6);
+--cab:light-dark(#2A3570,#1D2550);--cab2:light-dark(#36438A,#27316A);--card:light-dark(#FFFFFF,#1A2046);--acc:#F28C38;--line:light-dark(#D3DBF0,#2C3566)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:20px max(5vw,16px)}
+.logo{font-size:24px;font-weight:900}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.tabs a{padding:10px 16px;border-radius:12px;text-decoration:none;color:var(--ink);font-weight:800;background:var(--card);border:1px solid var(--line)}
+.tabs a[aria-current=page]{background:var(--cab);color:#fff;border-color:var(--cab)}
+main{max-width:1100px;margin:0 auto;padding:0 max(5vw,16px) 48px}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;margin:4px 0 6px;text-wrap:balance}
+.lead{color:var(--soft);margin:0 0 20px;max-width:640px}
+.game{display:none;gap:24px;flex-wrap:wrap;align-items:flex-start}
+.game.on{display:flex}
+.cab{flex:0 1 auto;background:var(--cab);padding:16px;border-radius:24px;box-shadow:0 18px 40px -18px #0B103399,inset 0 2px 0 #ffffff22}
+.screen{background:#0E1330;border-radius:14px;padding:8px;display:block}
+canvas{display:block;border-radius:8px;touch-action:none}
+.side{flex:1 1 260px;display:flex;flex-direction:column;gap:14px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px}
+.scores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.k{font-size:13px;color:var(--soft);font-weight:600}.v{font-size:30px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}
+button{font:800 16px Nunito,sans-serif;min-height:44px;border-radius:12px;border:0;padding:0 16px;cursor:pointer;background:var(--cab2);color:#fff}
+button.acc{background:var(--acc);color:#1B1206}
+button:focus-visible,.tabs a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pad{display:grid;grid-template-columns:repeat(3,64px);gap:8px;justify-content:start}
+.pad button{min-height:56px;font-size:20px}
+.msg{font-weight:800;min-height:24px}
+.help{font-size:14px;color:var(--soft);margin:0}
+/* minesweeper */
+.mgrid{display:grid;gap:3px}
+.mgrid button{width:34px;height:34px;min-height:34px;padding:0;border-radius:7px;background:#4A5AA8;font-size:16px}
+.mgrid button.open{background:#DDE4F6;color:#18204A;cursor:default}
+.mgrid button.boom{background:#E8513A}
+/* 2048 */
+.g2{display:grid;grid-template-columns:repeat(4,72px);gap:8px}
+.g2 div{width:72px;height:72px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:26px;background:#2B3670;color:#18204A;transition:transform .08s}
+@media(max-width:600px){.g2{grid-template-columns:repeat(4,62px)}.g2 div{width:62px;height:62px;font-size:22px}.mgrid button{width:30px;height:30px;min-height:30px}}
+@media(prefers-reduced-motion:reduce){.g2 div{transition:none}}
+/* sign-up gate */
+.gate{position:fixed;inset:0;background:#0B1030cc;display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.gate[hidden]{display:none}
+.gbox{background:var(--card);color:var(--ink);border-radius:24px;padding:28px;width:min(420px,100%);box-shadow:0 30px 60px -20px #000a}
+.gbox h2{margin:0 0 6px;font-size:28px;line-height:1.1}
+.gbox label{display:block;font-weight:700;font-size:14px;margin:14px 0 6px}
+.gbox input[type=text],.gbox input[type=email]{width:100%;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 16px Nunito,sans-serif;padding:0 14px}
+.gbox .chk{display:flex;gap:10px;align-items:flex-start;font-weight:600;font-size:14px;color:var(--soft);margin-top:14px}
+.gbox .chk input{width:20px;height:20px;margin-top:2px;flex:none}
+.gbox button{width:100%;margin-top:18px}
+.gerr{color:#D23A2A;font-weight:700;font-size:14px;min-height:20px;margin-top:8px}
+.who{font-size:14px;color:var(--soft);font-weight:700}
+footer{text-align:center;color:var(--soft);font-size:14px;padding:24px}
+</style>
+</head>
+<body>
+<header>
+  <div><div class="logo">Тихие головоломки</div><div class="who" id="who"></div></div>
+  <nav class="tabs" aria-label="Игры">
+    <a href="#blocks">Блоки</a><a href="#mines">Сапёр</a><a href="#g2048">2048</a><a href="#snake">Змейка</a>
+  </nav>
+</header>
+<main>
+  <section class="game" id="blocks-game">
+    <div class="cab"><div class="screen"><canvas id="bc" width="240" height="480" aria-label="Поле игры Блоки"></canvas></div></div>
+    <div class="side">
+      <div><h1>Блоки</h1><p class="lead">Собирайте сплошные линии из падающих фигур. Каждые 10 линий — новый уровень и выше скорость.</p></div>
+      <div class="panel scores"><div><div class="k">Счёт</div><div class="v" id="bScore">0</div></div><div><div class="k">Рекорд</div><div class="v" id="bBest">0</div></div>
+        <div><div class="k">Линии</div><div class="v" id="bLines">0</div></div><div><div class="k">Уровень</div><div class="v" id="bLevel">1</div></div></div>
+      <div class="panel"><div class="k">Следующая</div><canvas id="bn" width="96" height="64" aria-label="Следующая фигура"></canvas></div>
+      <div class="pad"><span></span><button data-b="rot" aria-label="Повернуть">⟳</button><span></span><button data-b="left" aria-label="Влево">←</button><button data-b="down" aria-label="Вниз">↓</button><button data-b="right" aria-label="Вправо">→</button></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="acc" id="bNew">Новая игра</button><button id="bPause">Пауза</button><button data-b="drop">Сбросить вниз</button></div>
+      <p class="msg" id="bMsg"></p>
+      <p class="help">Клавиши: ← → — двигать, ↑ — повернуть, ↓ — быстрее, пробел — сбросить, P — пауза.</p>
+    </div>
+  </section>
+
+  <section class="game" id="mines-game">
+    <div class="cab"><div class="screen" style="padding:10px"><div class="mgrid" id="mg"></div></div></div>
+    <div class="side">
+      <div><h1>Сапёр</h1><p class="lead">Откройте все клетки без мин. Цифра — сколько мин рядом. Первый ход всегда безопасный.</p></div>
+      <div class="panel scores"><div><div class="k">Счёт</div><div class="v" id="mScore">0</div></div><div><div class="k">Рекорд</div><div class="v" id="mBest">0</div></div>
+        <div><div class="k">Мин осталось</div><div class="v" id="mLeft">10</div></div><div><div class="k">Время</div><div class="v" id="mTime">0</div></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="acc" id="mNew">Новая игра</button><button id="mFlag" aria-pressed="false">Режим флажка: выкл</button></div>
+      <p class="msg" id="mMsg"></p>
+      <p class="help">Правая кнопка мыши или режим флажка — поставить флажок. 10 очков за открытую клетку, бонус за быструю победу.</p>
+    </div>
+  </section>
+
+  <section class="game" id="g2048-game">
+    <div class="cab"><div class="screen" style="padding:10px"><div class="g2" id="g2" aria-live="polite"></div></div></div>
+    <div class="side">
+      <div><h1>2048</h1><p class="lead">Сдвигайте плитки. Одинаковые числа складываются. Доберитесь до 2048.</p></div>
+      <div class="panel scores"><div><div class="k">Счёт</div><div class="v" id="tScore">0</div></div><div><div class="k">Рекорд</div><div class="v" id="tBest">0</div></div></div>
+      <div class="pad"><span></span><button data-t="up" aria-label="Вверх">↑</button><span></span><button data-t="left" aria-label="Влево">←</button><button data-t="down" aria-label="Вниз">↓</button><button data-t="right" aria-label="Вправо">→</button></div>
+      <div><button class="acc" id="tNew">Новая игра</button></div>
+      <p class="msg" id="tMsg"></p>
+      <p class="help">Стрелки на клавиатуре или свайпы по полю.</p>
+    </div>
+  </section>
+
+  <section class="game" id="snake-game">
+    <div class="cab"><div class="screen"><canvas id="sc" width="400" height="400" aria-label="Поле игры Змейка"></canvas></div></div>
+    <div class="side">
+      <div><h1>Змейка</h1><p class="lead">Собирайте яблоки и не врезайтесь в стены и в себя. С каждым яблоком змейка быстрее.</p></div>
+      <div class="panel scores"><div><div class="k">Счёт</div><div class="v" id="sScore">0</div></div><div><div class="k">Рекорд</div><div class="v" id="sBest">0</div></div></div>
+      <div class="pad"><span></span><button data-s="up" aria-label="Вверх">↑</button><span></span><button data-s="left" aria-label="Влево">←</button><button data-s="down" aria-label="Вниз">↓</button><button data-s="right" aria-label="Вправо">→</button></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="acc" id="sNew">Новая игра</button><button id="sPause">Пауза</button></div>
+      <p class="msg" id="sMsg"></p>
+      <p class="help">Стрелки, свайпы или кнопки. Пробел — пауза.</p>
+    </div>
+  </section>
+</main>
+<div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gTitle" hidden>
+  <form class="gbox" id="gForm" novalidate>
+    <h2 id="gTitle">Добро пожаловать!</h2>
+    <p style="margin:0;color:var(--soft)">Укажите имя и email, чтобы играть и сохранять рекорды. Это бесплатно.</p>
+    <label for="gName">Имя</label><input type="text" id="gName" autocomplete="given-name" maxlength="80" required>
+    <label for="gEmail">Email</label><input type="email" id="gEmail" autocomplete="email" maxlength="120" required>
+    <label class="chk"><input type="checkbox" id="gOk"><span>Согласен с <a href="privacy.html">политикой конфиденциальности</a>. Иногда пришлём письмо о новых играх, отписаться можно в любой момент.</span></label>
+    <div class="gerr" id="gErr" aria-live="polite"></div>
+    <button class="acc" type="submit" id="gBtn">Играть</button>
+  </form>
+</div>
+<footer>© Тихие головоломки. Все игры работают в браузере, ничего не нужно устанавливать. Рекорды хранятся только на этом устройстве.</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const store={get(k){try{return +localStorage.getItem('tg_'+k)||0}catch(e){return 0}},set(k,v){try{localStorage.setItem('tg_'+k,v)}catch(e){}}};
+const best=(k,el,v)=>{if(v>store.get(k))store.set(k,v);$(el).textContent=store.get(k)};
+['bBest:blocks','mBest:mines','tBest:t2048','sBest:snake'].forEach(p=>{const[e,k]=p.split(':');$(e).textContent=store.get(k)});
+
+/* ---------- routing ---------- */
+const games=['blocks','mines','g2048','snake'];let cur='';
+function route(){const h=location.hash.slice(1);cur=games.includes(h)?h:'blocks';
+  games.forEach(g=>{$(g+'-game').classList.toggle('on',g===cur)});
+  document.querySelectorAll('.tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+cur)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  if(cur!=='blocks'&&B.running)B.pause(true);if(cur!=='snake'&&S.running)S.pause(true);}
+addEventListener('hashchange',route);
+
+/* ---------- swipe helper ---------- */
+function swipe(el,fn){let x,y;el.addEventListener('touchstart',e=>{x=e.touches[0].clientX;y=e.touches[0].clientY},{passive:true});
+  el.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-x,dy=e.changedTouches[0].clientY-y;if(Math.max(Math.abs(dx),Math.abs(dy))<24)return fn('tap');
+    fn(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'))})}
+
+/* ---------- Блоки ---------- */
+const B=(()=>{const W=10,H=20,cv=$('bc'),cx=cv.getContext('2d'),nc=$('bn').getContext('2d'),C=24;
+  const P={I:[[1,1,1,1]],O:[[1,1],[1,1]],T:[[0,1,0],[1,1,1]],S:[[0,1,1],[1,1,0]],Z:[[1,1,0],[0,1,1]],J:[[1,0,0],[1,1,1]],L:[[0,0,1],[1,1,1]]};
+  const COL={I:'#4FC3E8',O:'#F2C84B',T:'#A77BE0',S:'#5CCB7A',Z:'#EE6352',J:'#4F7BE8',L:'#F28C38'};
+  let g,p,nxt,score,lines,level,timer,over,running=false,bag=[];
+  const rnd=()=>{if(!bag.length)bag=Object.keys(P).sort(()=>Math.random()-.5);return bag.pop()};
+  const mk=k=>({k,m:P[k].map(r=>r.slice()),x:3+(k==='O'?1:0),y:0});
+  const fits=(m,x,y)=>m.every((r,i)=>r.every((v,j)=>!v||(x+j>=0&&x+j<W&&y+i<H&&(y+i<0||!g[y+i][x+j]))));
+  const rot=m=>m[0].map((_,j)=>m.map(r=>r[j]).reverse());
+  function cell(c,x,y,col,s){c.fillStyle=col;c.fillRect(x*s+1,y*s+1,s-2,s-2);c.fillStyle='#ffffff40';c.fillRect(x*s+1,y*s+1,s-2,4);c.fillStyle='#00000030';c.fillRect(x*s+1,y*s+s-5,s-2,4)}
+  function draw(){cx.fillStyle='#0E1330';cx.fillRect(0,0,W*C,H*C);cx.strokeStyle='#1B2250';
+    for(let x=1;x<W;x++){cx.beginPath();cx.moveTo(x*C,0);cx.lineTo(x*C,H*C);cx.stroke()}
+    g.forEach((r,y)=>r.forEach((v,x)=>v&&cell(cx,x,y,COL[v],C)));
+    if(p){let gy=p.y;while(fits(p.m,p.x,gy+1))gy++;cx.globalAlpha=.25;p.m.forEach((r,i)=>r.forEach((v,j)=>v&&cell(cx,p.x+j,gy+i,COL[p.k],C)));cx.globalAlpha=1;
+      p.m.forEach((r,i)=>r.forEach((v,j)=>v&&cell(cx,p.x+j,p.y+i,COL[p.k],C)))}
+    nc.clearRect(0,0,96,64);const m=P[nxt];m.forEach((r,i)=>r.forEach((v,j)=>v&&cell(nc,j+(4-m[0].length)/2,i+.5,COL[nxt],20)));
+    $('bScore').textContent=score;$('bLines').textContent=lines;$('bLevel').textContent=level}
+  function lock(){p.m.forEach((r,i)=>r.forEach((v,j)=>{if(v&&p.y+i>=0)g[p.y+i][p.x+j]=p.k}));
+    let n=0;g=g.filter(r=>{const full=r.every(Boolean);if(full)n++;return !full});while(g.length<H)g.unshift(Array(W).fill(0));
+    if(n){score+=[0,100,300,500,800][n]*level;lines+=n;const nl=1+Math.floor(lines/10);if(nl!==level){level=nl;restart()}}
+    p=mk(nxt);nxt=rnd();if(!fits(p.m,p.x,p.y)){over=true;running=false;clearInterval(timer);$('bMsg').textContent='Игра окончена. Счёт: '+score;best('blocks','bBest',score)}}
+  function step(){if(!running)return;if(fits(p.m,p.x,p.y+1))p.y++;else lock();draw()}
+  function restart(){clearInterval(timer);timer=setInterval(step,Math.max(90,800-(level-1)*70))}
+  function act(a){if(!running||over)return;if(a==='left'&&fits(p.m,p.x-1,p.y))p.x--;if(a==='right'&&fits(p.m,p.x+1,p.y))p.x++;
+    if(a==='down'){if(fits(p.m,p.x,p.y+1)){p.y++;score+=1}else lock()}
+    if(a==='rot'){const r=rot(p.m);for(const k of[0,-1,1,-2,2])if(fits(r,p.x+k,p.y)){p.m=r;p.x+=k;break}}
+    if(a==='drop'){while(fits(p.m,p.x,p.y+1)){p.y++;score+=2}lock()}draw()}
+  function start(){g=Array.from({length:H},()=>Array(W).fill(0));bag=[];nxt=rnd();p=mk(rnd());score=0;lines=0;level=1;over=false;running=true;$('bMsg').textContent='';$('bPause').textContent='Пауза';restart();draw()}
+  function pause(force){if(over||!g)return;running=force?false:!running;$('bPause').textContent=running?'Пауза':'Продолжить';$('bMsg').textContent=running?'':'Пауза'}
+  $('bNew').onclick=start;$('bPause').onclick=()=>pause();document.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>act(b.dataset.b));
+  swipe(cv,d=>act(d==='tap'||d==='up'?'rot':d));
+  g=Array.from({length:H},()=>Array(W).fill(0));nxt=rnd();score=0;lines=0;level=1;draw();$('bMsg').textContent='Нажмите «Новая игра»';
+  return{act,pause,get running(){return running}}})();
+
+/* ---------- Сапёр ---------- */
+const M=(()=>{const N=9,K=10,el=$('mg');let mines,open,flag,first,done,t0,tick,score,flagMode=false;
+  el.style.gridTemplateColumns=`repeat(${N},auto)`;
+  const nb=i=>{const r=Math.floor(i/N),c=i%N,o=[];for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const rr=r+dr,cc=c+dc;if((dr||dc)&&rr>=0&&rr<N&&cc>=0&&cc<N)o.push(rr*N+cc)}return o};
+  const cnt=i=>nb(i).filter(j=>mines.has(j)).length;
+  const NC=['','#2F5BD0','#2E8B4F','#D23A2A','#4B2FA0','#8A3B1E','#1F7A7A','#222','#666'];
+  function render(){el.innerHTML='';for(let i=0;i<N*N;i++){const b=document.createElement('button');const o=open.has(i);
+    if(o){b.className='open';if(mines.has(i)){b.className='open boom';b.textContent='✱'}else{const n=cnt(i);b.textContent=n||'';b.style.color=NC[n]}}
+    else if(flag.has(i)){b.textContent='⚑';b.style.color='#F2C84B'}
+    b.setAttribute('aria-label',o?'открыта':'закрыта');b.onclick=()=>hit(i,flagMode);b.oncontextmenu=e=>{e.preventDefault();hit(i,true)};el.appendChild(b)}
+    $('mLeft').textContent=K-flag.size;$('mScore').textContent=score}
+  function place(safe){mines=new Set();const ban=new Set([safe,...nb(safe)]);while(mines.size<K){const r=Math.floor(Math.random()*N*N);if(!ban.has(r))mines.add(r)}}
+  function flood(i){const st=[i];while(st.length){const j=st.pop();if(open.has(j)||flag.has(j))continue;open.add(j);score+=10;if(!cnt(j))nb(j).forEach(k=>!open.has(k)&&st.push(k))}}
+  function hit(i,f){if(done)return;if(f){if(!open.has(i)){flag.has(i)?flag.delete(i):flag.add(i)}return render()}
+    if(flag.has(i)||open.has(i))return;if(first){place(i);first=false;t0=Date.now();tick=setInterval(()=>$('mTime').textContent=Math.floor((Date.now()-t0)/1000),500)}
+    if(mines.has(i)){done=true;clearInterval(tick);mines.forEach(m=>open.add(m));$('mMsg').textContent='Мина! Счёт: '+score;best('mines','mBest',score);return render()}
+    flood(i);if(open.size===N*N-K){done=true;clearInterval(tick);const s=Math.floor((Date.now()-t0)/1000);score+=Math.max(0,300-s*2)+200;$('mMsg').textContent='Победа за '+s+' с! Счёт: '+score;best('mines','mBest',score)}render()}
+  function start(){clearInterval(tick);mines=new Set();open=new Set();flag=new Set();first=true;done=false;score=0;$('mTime').textContent=0;$('mMsg').textContent='';render()}
+  $('mNew').onclick=start;$('mFlag').onclick=()=>{flagMode=!flagMode;$('mFlag').textContent='Режим флажка: '+(flagMode?'вкл':'выкл');$('mFlag').setAttribute('aria-pressed',flagMode)};
+  start();return{}})();
+
+/* ---------- 2048 ---------- */
+const T=(()=>{const el=$('g2');let g,score,over;
+  const COL={0:['#2B3670','#2B3670'],2:['#EEF1FA','#18204A'],4:['#DCE3F7','#18204A'],8:['#F2B880','#18204A'],16:['#EE9A5D','#18204A'],32:['#E3714A','#fff'],64:['#C0462E','#fff'],128:['#F2D06B','#18204A'],256:['#EFC64A','#18204A'],512:['#E8B92C','#18204A'],1024:['#9BD36A','#18204A'],2048:['#4FC38A','#fff']};
+  function add(){const e=[];g.forEach((v,i)=>!v&&e.push(i));if(e.length)g[e[Math.floor(Math.random()*e.length)]]=Math.random()<.9?2:4}
+  function render(){el.innerHTML=g.map(v=>{const c=COL[v]||['#3A2F80','#fff'];return`<div style="background:${c[0]};color:${c[1]};font-size:${v>=1000?20:26}px">${v||''}</div>`}).join('');$('tScore').textContent=score}
+  function line(a){const f=a.filter(Boolean);for(let i=0;i<f.length-1;i++)if(f[i]===f[i+1]){f[i]*=2;score+=f[i];if(f[i]===2048)$('tMsg').textContent='2048! Можно играть дальше.';f.splice(i+1,1)}while(f.length<4)f.push(0);return f}
+  function move(d){if(over)return;const before=g.join();for(let k=0;k<4;k++){let idx=[0,1,2,3].map(i=>d==='left'||d==='right'?k*4+i:i*4+k);if(d==='right'||d==='down')idx.reverse();
+      const r=line(idx.map(i=>g[i]));idx.forEach((i,j)=>g[i]=r[j])}
+    if(g.join()!==before){add();render();best('t2048','tBest',score)}
+    const canMove=g.some((v,i)=>!v||(i%4<3&&v===g[i+1])||(i<12&&v===g[i+4]));if(!canMove){over=true;$('tMsg').textContent='Ходов нет. Счёт: '+score}}
+  function start(){g=Array(16).fill(0);score=0;over=false;add();add();$('tMsg').textContent='';render()}
+  $('tNew').onclick=start;document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>move(b.dataset.t));swipe(el,d=>d!=='tap'&&move(d));start();return{move}})();
+
+/* ---------- Змейка ---------- */
+const S=(()=>{const N=20,cv=$('sc'),c=cv.getContext('2d'),Z=20;let sn,dir,nd,food,score,timer,running=false,over=true;
+  function place(){do{food={x:Math.floor(Math.random()*N),y:Math.floor(Math.random()*N)}}while(sn.some(s=>s.x===food.x&&s.y===food.y))}
+  function draw(){c.fillStyle='#0E1330';c.fillRect(0,0,N*Z,N*Z);c.fillStyle='#151C44';for(let x=0;x<N;x++)for(let y=0;y<N;y++)if((x+y)%2)c.fillRect(x*Z,y*Z,Z,Z);
+    if(food){c.fillStyle='#EE6352';c.beginPath();c.arc(food.x*Z+Z/2,food.y*Z+Z/2+1,Z/2-3,0,7);c.fill();c.fillStyle='#5CCB7A';c.fillRect(food.x*Z+Z/2,food.y*Z+2,3,5)}
+    (sn||[]).forEach((s,i)=>{c.fillStyle=i?'#5CCB7A':'#9BE3A9';c.fillRect(s.x*Z+2,s.y*Z+2,Z-4,Z-4)});$('sScore').textContent=score||0}
+  function step(){if(!running)return;dir=nd;const h={x:sn[0].x+dir[0],y:sn[0].y+dir[1]};
+    if(h.x<0||h.y<0||h.x>=N||h.y>=N||sn.some(s=>s.x===h.x&&s.y===h.y)){running=false;over=true;clearInterval(timer);$('sMsg').textContent='Игра окончена. Счёт: '+score;best('snake','sBest',score);return draw()}
+    sn.unshift(h);if(h.x===food.x&&h.y===food.y){score+=10;place();clearInterval(timer);timer=setInterval(step,Math.max(60,150-score/2))}else sn.pop();draw()}
+  const D={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
+  function turn(d){const v=D[d];if(!v||!running)return;if(v[0]===-dir[0]&&v[1]===-dir[1])return;nd=v}
+  function start(){sn=[{x:9,y:10},{x:8,y:10},{x:7,y:10}];dir=nd=[1,0];score=0;place();over=false;running=true;$('sMsg').textContent='';$('sPause').textContent='Пауза';clearInterval(timer);timer=setInterval(step,150);draw()}
+  function pause(force){if(over)return;running=force?false:!running;$('sPause').textContent=running?'Пауза':'Продолжить';$('sMsg').textContent=running?'':'Пауза'}
+  $('sNew').onclick=start;$('sPause').onclick=()=>pause();document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>turn(b.dataset.s));swipe(cv,d=>d==='tap'?pause():turn(d));
+  draw();$('sMsg').textContent='Нажмите «Новая игра»';return{turn,pause,get running(){return running}}})();
+
+/* ---------- keyboard ---------- */
+addEventListener('keydown',e=>{const k=e.key;const map={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'};
+  if(cur==='blocks'){if(map[k]){e.preventDefault();B.act(k==='ArrowUp'?'rot':map[k])}else if(k===' '){e.preventDefault();B.act('drop')}else if(k==='p'||k==='P'||k==='з'||k==='З')B.pause()}
+  else if(cur==='g2048'&&map[k]){e.preventDefault();T.move(map[k])}
+  else if(cur==='snake'){if(map[k]){e.preventDefault();S.turn(map[k])}else if(k===' '){e.preventDefault();S.pause()}}});
+
+/* ---------- sign-up gate ---------- */
+const gate=$('gate');let me=null;try{me=JSON.parse(localStorage.getItem('tg_me')||'null')}catch(e){}
+const showWho=()=>{$('who').textContent=me?'Игрок: '+me.name:''};
+if(!me)gate.hidden=false;showWho();
+$('gForm').addEventListener('submit',async e=>{e.preventDefault();const name=$('gName').value.trim(),email=$('gEmail').value.trim();
+  if(!name)return $('gErr').textContent='Введите имя';
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return $('gErr').textContent='Проверьте email';
+  if(!$('gOk').checked)return $('gErr').textContent='Нужно согласие с политикой';
+  $('gBtn').disabled=true;$('gErr').textContent='';
+  try{const r=await fetch('/api/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,email})});
+    if(r.status===429){$('gBtn').disabled=false;return $('gErr').textContent='Слишком много попыток, попробуйте позже'}
+    if(r.status===400){$('gBtn').disabled=false;return $('gErr').textContent='Проверьте email'}}
+  catch(err){/* offline or preview: still let the player in */}
+  me={name};try{localStorage.setItem('tg_me',JSON.stringify(me))}catch(e){}
+  gate.hidden=true;showWho()});
+
+/* fit canvases to narrow screens */
+function fit(){const w=Math.min(innerWidth-64,400);const s=Math.min(400,w),b=Math.min(240,w);
+  $('sc').style.width=s+'px';$('sc').style.height=s+'px';$('bc').style.width=b+'px';$('bc').style.height=(b*2)+'px'}
+addEventListener('resize',fit);fit();route();
+}
+</script>
+</body>
+</html>

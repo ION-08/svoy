@@ -1,0 +1,4 @@
+bin/
+dist/
+cmd/svoy-app/wintun.dll
+*.exe

@@ -1,0 +1,15 @@
+{
+  "client_id": 1,
+  "key": "<64 hex chars from svoy-keygen>",
+  "mode": "smart",
+  "servers": [
+    { "name": "de-1", "addr": "203.0.113.10:443", "sni": "photo-example.com" },
+    { "name": "nl-1", "addr": "198.51.100.20:443", "sni": "games-example.net" }
+  ],
+  "kill_switch": true,
+  "allow_lan": false,
+  "carriers": 2,
+  "adaptive": true,
+  "stall_timeout_ms": 3000,
+  "attempts_per_server": 3
+}

@@ -1,0 +1,10 @@
+body{margin:0;font-family:Georgia,serif;background:#f6f4ef;color:#222}
+header{padding:48px 24px;text-align:center}
+h1{font-weight:normal;font-size:40px;margin:0}
+nav a{margin:0 12px;color:#555;text-decoration:none}
+main{max-width:960px;margin:0 auto;padding:0 24px 64px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.card{background:#fff;padding:20px;border-radius:6px}
+footer{text-align:center;color:#888;font-size:14px;padding:32px}
+:root{--card:#fff;--acc:#3B3A36}
+.subwrap{max-width:1160px;margin:0 auto;padding:0 32px 56px}.sub{background:var(--card);border-radius:18px;padding:28px}.sub h2{margin:0 0 6px}.sub p{margin:0 0 12px}.sub .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.sub label{display:block;font-weight:600;font-size:14px}.sub input[type=email],.sub input:not([type]){display:block;width:100%;margin-top:6px;height:46px;border-radius:10px;border:1px solid #0002;padding:0 12px;font-size:16px;font-family:inherit;box-sizing:border-box}.sub .chk{display:flex;gap:8px;align-items:flex-start;margin:14px 0;font-weight:400}.sub button{height:46px;padding:0 22px;border:0;border-radius:10px;background:var(--acc);color:#fff;font-weight:600;font-size:16px;font-family:inherit;cursor:pointer}.sub-msg{font-weight:600;min-height:22px;margin-top:10px!important}

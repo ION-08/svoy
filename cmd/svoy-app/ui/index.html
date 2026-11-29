@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Свой</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{--bg:#0e1621;--card:#17212b;--card2:#1e2c3a;--line:#243446;--text:#f1f5f9;--mute:#7f91a4;--acc:#4ea4f6;--ok:#3ccf8e;--warn:#f5b453;--bad:#f2665b}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--text);font:15px/1.4 "Segoe UI Variable","Segoe UI",system-ui,sans-serif;user-select:none;overflow:hidden}
+#app{height:100%;display:flex;flex-direction:column}
+main{flex:1;overflow-y:auto;padding:18px 16px 24px}
+.screen{display:none;animation:fade .25s ease}
+.screen.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+h1{font-size:22px;font-weight:600;margin-bottom:14px}
+.mute{color:var(--mute)}
+nav{display:flex;background:var(--card);border-top:1px solid var(--line);padding:6px 0 8px}
+nav button{flex:1;background:none;border:0;color:var(--mute);font:inherit;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;transition:color .2s}
+nav button svg{width:24px;height:24px}
+nav button.on{color:var(--acc)}
+/* main */
+.hero{display:flex;flex-direction:column;align-items:center;padding-top:26px}
+.power{width:184px;height:184px;border-radius:50%;border:0;cursor:pointer;position:relative;background:radial-gradient(circle at 50% 35%,#24384c,#16222e);box-shadow:0 0 0 10px #142030,0 18px 40px #0008;transition:transform .15s,box-shadow .4s;display:flex;align-items:center;justify-content:center}
+.power:active{transform:scale(.96)}
+.power svg{width:78px;height:78px;transition:color .4s;color:#5b6f84}
+.st-connected .power{box-shadow:0 0 0 10px #12352a,0 0 60px #3ccf8e55}
+.st-connected .power svg{color:var(--ok)}
+.st-connecting .power svg,.st-reconnecting .power svg{color:var(--warn)}
+.st-connecting .power::after,.st-reconnecting .power::after{content:"";position:absolute;inset:-10px;border-radius:50%;border:3px solid transparent;border-top-color:var(--warn);animation:spin 1s linear infinite}
+.st-error .power svg{color:var(--bad)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.state{font-size:21px;font-weight:600;margin-top:28px}
+.sub{color:var(--mute);margin-top:4px;text-align:center;min-height:21px}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:26px;width:100%}
+.stat{background:var(--card);border-radius:14px;padding:10px 8px;text-align:center}
+.stat b{display:block;font-size:16px;font-weight:600}
+.stat span{font-size:12px;color:var(--mute)}
+.err{background:#2b1b20;border:1px solid #4a2830;border-radius:14px;padding:12px;margin-top:18px;width:100%;font-size:13px;display:none}
+.err b{color:var(--bad)}
+.err div{margin-top:4px;color:#d7b9bd;word-break:break-word}
+/* lists */
+.group{background:var(--card);border-radius:14px;overflow:hidden;margin-bottom:16px}
+.row{display:flex;align-items:center;gap:12px;padding:13px 14px;border-bottom:1px solid var(--line);cursor:pointer;transition:background .15s}
+.row:last-child{border-bottom:0}
+.row:hover{background:var(--card2)}
+.row .t{flex:1}
+.row .r{color:var(--mute);font-size:13px}
+.dot{width:10px;height:10px;border-radius:50%;background:#46586b;flex:none}
+.dot.g{background:var(--ok)}.dot.y{background:var(--warn)}.dot.r{background:var(--bad)}
+.check{color:var(--acc);font-weight:700;width:16px;text-align:center}
+.seg{display:flex;background:var(--card);border-radius:12px;padding:3px;margin-bottom:8px}
+.seg button{flex:1;border:0;background:none;color:var(--mute);font:inherit;padding:8px 0;border-radius:9px;cursor:pointer;transition:all .2s}
+.seg button.on{background:var(--acc);color:#fff}
+.hint{font-size:12.5px;color:var(--mute);margin:0 4px 16px}
+.label{font-size:13px;color:var(--acc);margin:0 4px 6px;font-weight:600}
+/* activation */
+.act{display:flex;flex-direction:column;align-items:center;text-align:center;padding-top:50px}
+.act .logo{width:92px;height:92px;border-radius:26px;background:linear-gradient(145deg,#4ea4f6,#2f6fd0);display:flex;align-items:center;justify-content:center;box-shadow:0 14px 30px #2f6fd055}
+.act .logo svg{width:56px;height:56px;color:#fff}
+.act h2{font-size:24px;margin-top:22px}
+.act p{color:var(--mute);margin-top:8px;max-width:300px}
+input{width:100%;max-width:320px;margin-top:26px;background:var(--card);border:1px solid var(--line);color:var(--text);font:inherit;font-size:20px;letter-spacing:2px;text-align:center;padding:14px;border-radius:14px;outline:none;text-transform:uppercase}
+input:focus{border-color:var(--acc)}
+.btn{margin-top:14px;width:100%;max-width:320px;background:var(--acc);color:#fff;border:0;font:inherit;font-weight:600;padding:14px;border-radius:14px;cursor:pointer;transition:opacity .2s}
+.btn:disabled{opacity:.5}
+.btn.ghost{background:var(--card);color:var(--text)}
+.btn.danger{background:var(--card);color:var(--bad)}
+.msg{margin-top:14px;min-height:20px;font-size:13.5px;color:var(--bad);max-width:320px}
+.log{background:var(--card);border-radius:14px;padding:10px 12px;font:12px/1.5 Consolas,monospace;color:#9fb0c2;max-height:260px;overflow:auto;white-space:pre-wrap;word-break:break-word;user-select:text}
+.toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%) translateY(20px);background:#2a3a4b;padding:10px 16px;border-radius:12px;opacity:0;transition:all .25s;pointer-events:none;font-size:13.5px}
+.toast.on{opacity:1;transform:translateX(-50%)}
+</style>
+</head>
+<body>
+<div id="app">
+ <main>
+  <!-- activation -->
+  <section class="screen" id="s-act">
+   <div class="act">
+    <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.2 12 4l9 7.2"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg></div>
+    <h2>Свой</h2>
+    <p>Введите код приглашения. Его можно получить у того, кто вас пригласил.</p>
+    <input id="code" placeholder="КОД" autocomplete="off" spellcheck="false">
+    <button class="btn" id="actBtn">Активировать</button>
+    <div class="msg" id="actMsg"></div>
+   </div>
+  </section>
+
+  <!-- home -->
+  <section class="screen" id="s-home">
+   <div class="hero" id="hero">
+    <button class="power" id="power" title="Подключить / отключить">
+     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.2 12 4l9 7.2"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg>
+    </button>
+    <div class="state" id="stTitle">Отключено</div>
+    <div class="sub" id="stSub"></div>
+    <div class="stats">
+     <div class="stat"><b id="vTime">—</b><span>в сети</span></div>
+     <div class="stat"><b id="vDown">—</b><span>↓ получено</span></div>
+     <div class="stat"><b id="vUp">—</b><span>↑ отправлено</span></div>
+    </div>
+    <div class="err" id="errBox"><b id="errTitle">Нет соединения</b><div id="errText"></div></div>
+   </div>
+  </section>
+
+  <!-- servers -->
+  <section class="screen" id="s-srv">
+   <h1>Серверы</h1>
+   <div class="seg" id="modes">
+    <button data-m="auto">Авто</button><button data-m="smart">Умный</button><button data-m="manual">Ручной</button>
+   </div>
+   <div class="hint" id="modeHint"></div>
+   <div class="label">Доступные серверы</div>
+   <div class="group" id="srvList"></div>
+   <button class="btn ghost" id="pingBtn" style="max-width:none">Проверить скорость отклика</button>
+  </section>
+
+  <!-- settings -->
+  <section class="screen" id="s-set">
+   <h1>Настройки</h1>
+   <div class="group">
+    <div class="row"><div class="t">Устройство</div><div class="r" id="vDev"></div></div>
+    <div class="row"><div class="t">Список серверов</div><div class="r" id="vCfg"></div></div>
+    <div class="row"><div class="t">Версия программы</div><div class="r" id="vVer"></div></div>
+   </div>
+   <div class="hint">«Свой» запускается сам при входе в Windows и держит соединение. Если ни один сервер не отвечает, интернет блокируется, чтобы ничего не ушло мимо защиты.</div>
+   <button class="btn ghost" id="refBtn" style="max-width:none">Обновить список серверов</button>
+   <div class="label" style="margin-top:22px">Журнал</div>
+   <div class="log" id="log"></div>
+   <button class="btn danger" id="outBtn" style="max-width:none;margin-top:22px">Выйти и удалить ключ устройства</button>
+   <button class="btn danger" id="quitBtn" style="max-width:none">Отключить и закрыть «Свой»</button>
+  </section>
+ </main>
+ <nav id="nav">
+  <button data-s="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.2 12 4l9 7.2"/><path d="M5.5 9.5V20h13V9.5"/></svg>Главная</button>
+  <button data-s="srv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>Серверы</button>
+  <button data-s="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-2.7-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 3.6 15H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.1-2.7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 2.7-1.1V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0 1.1 2.7H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg>Настройки</button>
+ </nav>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const TOKEN = location.hash.slice(1);
+const $ = id => document.getElementById(id);
+let S = null, tab = "home";
+
+async function api(path, body){
+  const r = await fetch(path, {method:"POST", headers:{"X-Svoy-Token":TOKEN,"Content-Type":"application/json"}, body: body?JSON.stringify(body):"{}"});
+  const j = await r.json().catch(()=>({error:"нет ответа от службы «Свой»"}));
+  if (!r.ok) throw new Error(j.error || ("ошибка "+r.status));
+  return j;
+}
+function toast(t){ const e=$("toast"); e.textContent=t; e.classList.add("on"); clearTimeout(e._t); e._t=setTimeout(()=>e.classList.remove("on"),2600); }
+function fmtBytes(n){ if(!n) return "0"; const u=["Б","КБ","МБ","ГБ","ТБ"]; let i=0; while(n>=1024&&i<4){n/=1024;i++} return (i?n.toFixed(n<10?1:0):n)+" "+u[i]; }
+function fmtDur(s){ s=Math.max(0,Math.floor(s)); const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60); if(d) return d+"д "+h+"ч"; if(h) return h+"ч "+m+"м"; return m+"м "+(s%60)+"с"; }
+const ERR = [
+  [/no server is reachable/i,"Ни один сервер не отвечает. Интернет заблокирован, пока связь не восстановится."],
+  [/wintun/i,"Не удалось создать сетевой адаптер. Перезапустите компьютер."],
+  [/i\/o timeout|timeout/i,"сервер не ответил вовремя"],
+  [/connection refused/i,"соединение отклонено"],
+  [/connection reset/i,"соединение сброшено"],
+  [/no progress|stalled/i,"передача данных зависла"],
+  [/certificate/i,"ошибка сертификата сервера"],
+  [/network is unreachable|no route/i,"нет доступа к сети"],
+];
+function ru(t){ for(const [re,v] of ERR) if(re.test(t)) return v + (v.length<40?" ("+t+")":""); return t; }
+
+function show(name){
+  tab=name;
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("on"));
+  $("s-"+name).classList.add("on");
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.s===name));
+  if(name==="set") refresh(true);
+  if(name==="srv" && S && !S.pings) ping();
+}
+
+function render(){
+  if(!S) return;
+  const activated = S.activated;
+  $("nav").style.display = activated? "flex":"none";
+  if(!activated){ if(!$("s-act").classList.contains("on")){ document.querySelectorAll(".screen").forEach(s=>s.classList.remove("on")); $("s-act").classList.add("on"); } return; }
+  if($("s-act").classList.contains("on")) show("home");
+  const st = S.status||{}, state = S.running? (st.state||"connecting") : "stopped";
+  $("hero").className = "hero st-"+state;
+  const titles={connected:"Подключено",connecting:"Подключение…",reconnecting:"Восстанавливаем связь…",error:"Нет связи",stopped:"Отключено"};
+  $("stTitle").textContent = titles[state]||state;
+  let sub="";
+  if(state==="connected") sub = (st.server||"") + (st.rtt_ms? " · "+st.rtt_ms+" мс":"");
+  else if(state==="stopped") sub = "Нажмите на домик, чтобы подключиться";
+  else if(st.server) sub = st.server;
+  $("stSub").textContent = sub;
+  $("vTime").textContent = state==="connected"&&st.since? fmtDur((Date.now()-Date.parse(st.since))/1000) : "—";
+  $("vDown").textContent = S.running? fmtBytes(st.bytes_down):"—";
+  $("vUp").textContent = S.running? fmtBytes(st.bytes_up):"—";
+  const errs = st.server_errors||{};
+  const showErr = (state==="error"||state==="reconnecting") || S.run_error;
+  $("errBox").style.display = showErr && (st.error||S.run_error)? "block":"none";
+  if(showErr){
+    $("errTitle").textContent = S.run_error? "Ошибка запуска" : (state==="error"?"Нет соединения":"Связь прервалась");
+    let t = ru(S.run_error||st.error||"");
+    for(const k in errs) t += "\n• "+k+": "+ru(errs[k]);
+    $("errText").textContent = t; $("errText").style.whiteSpace="pre-wrap";
+  }
+  // servers
+  document.querySelectorAll("#modes button").forEach(b=>b.classList.toggle("on",b.dataset.m===(S.mode||"smart")));
+  $("modeHint").textContent = {auto:"Выбирается самый быстрый сервер при подключении, при обрыве — переход на другой.",smart:"Как «Авто», плюс переключение, если текущий сервер стал работать плохо.",manual:"Только выбранный сервер, без переключений."}[S.mode||"smart"];
+  const L=$("srvList"); L.innerHTML="";
+  S.servers.forEach(n=>{
+    const p = S.pings? S.pings[n]: undefined;
+    const row=document.createElement("div"); row.className="row";
+    const cls = p===undefined?"":p<0?"r":p<150?"g":"y";
+    const cur = S.mode==="manual"? S.server===n : (st.server===n && state==="connected");
+    row.innerHTML = `<span class="dot ${cls}"></span><span class="t"></span><span class="r">${p===undefined?"":p<0?"недоступен":p+" мс"}</span><span class="check">${cur?"✓":""}</span>`;
+    row.querySelector(".t").textContent=n;
+    row.onclick = async()=>{ try{ S = await api("/api/settings",{mode:"manual",server:n}); toast("Выбран "+n); render(); }catch(e){toast(e.message)} };
+    L.appendChild(row);
+  });
+  if(!S.servers.length) L.innerHTML='<div class="row"><span class="t mute">Нет серверов</span></div>';
+  // settings
+  $("vDev").textContent = (S.device_name||"")+" · №"+S.device_id;
+  $("vCfg").textContent = "версия "+S.config_version + (S.last_refresh? ", "+new Date(S.last_refresh*1000).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"");
+  $("vVer").textContent = S.version;
+  if(S.events){ const lg=$("log"); const atEnd = lg.scrollTop+lg.clientHeight>=lg.scrollHeight-8; lg.textContent=S.events.join("\n")||"пусто"; if(atEnd) lg.scrollTop=lg.scrollHeight; }
+}
+
+async function refresh(ev){
+  try{ S = await api("/api/state"+((ev||tab==="set")?"?events":"")); render(); }
+  catch(e){ $("stTitle").textContent="Служба «Свой» не отвечает"; $("stSub").textContent="Запустите «Свой» с рабочего стола ещё раз"; }
+}
+async function ping(){ try{ const p = await api("/api/pings"); if(S){S.pings=p; render();} }catch(e){} }
+
+$("power").onclick = async()=>{
+  try{ S = await api(S.running? "/api/disconnect":"/api/connect"); render(); }catch(e){ toast(e.message); }
+};
+$("actBtn").onclick = async()=>{
+  const b=$("actBtn"); b.disabled=true; $("actMsg").textContent=""; b.textContent="Проверяем код…";
+  try{ S = await api("/api/activate",{code:$("code").value}); render(); show("home"); toast("Готово! Подключаемся…"); }
+  catch(e){ $("actMsg").textContent=e.message; }
+  b.disabled=false; b.textContent="Активировать";
+};
+$("code").addEventListener("keydown",e=>{ if(e.key==="Enter") $("actBtn").click(); });
+document.querySelectorAll("#modes button").forEach(b=>b.onclick=async()=>{ try{ S=await api("/api/settings",{mode:b.dataset.m}); render(); }catch(e){toast(e.message)} });
+$("pingBtn").onclick = async()=>{ $("pingBtn").textContent="Проверяем…"; await ping(); $("pingBtn").textContent="Проверить скорость отклика"; };
+$("refBtn").onclick = async()=>{ try{ S=await api("/api/refresh"); render(); toast("Список серверов обновлён"); }catch(e){ toast(e.message); } };
+$("outBtn").onclick = async()=>{ if(!confirm("Выйти? Для повторного входа понадобится новый код.")) return; try{ S=await api("/api/logout"); render(); }catch(e){toast(e.message)} };
+$("quitBtn").onclick = async()=>{ if(!confirm("Отключить защиту и закрыть «Свой»?")) return; try{ await api("/api/quit"); }catch(e){} setTimeout(()=>window.close(),400); };
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>show(b.dataset.s));
+refresh(); setInterval(refresh, 1000);
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+[Unit]
+Description=Svoy VPN client
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/local/bin/svoy-client -config /etc/svoy/client.json
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
