@@ -9,6 +9,9 @@ jobs:
   build:
     runs-on: macos-15
     timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
     env:
       ASC_KEY_ID: Y535QUTRGM
       ASC_ISSUER_ID: 9c4981a8-0b48-45c0-8b1d-5d0c74b50a81
@@ -40,7 +43,9 @@ jobs:
             -allowProvisioningUpdates \
             -authenticationKeyPath ~/private_keys/AuthKey_${ASC_KEY_ID}.p8 \
             -authenticationKeyID $ASC_KEY_ID -authenticationKeyIssuerID $ASC_ISSUER_ID \
-            CURRENT_PROJECT_VERSION=${{ github.run_number }} | xcbeautify || exit ${PIPESTATUS[0]}
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} > $RUNNER_TEMP/archive.log 2>&1 \
+            || { grep -E "error:|warning: .*(provision|sign)|requires a provisioning|No profiles|No Account" $RUNNER_TEMP/archive.log | sort -u | head -60; tail -40 $RUNNER_TEMP/archive.log; exit 1; }
+          tail -5 $RUNNER_TEMP/archive.log
       - name: Upload to TestFlight
         run: |
           cd ios
