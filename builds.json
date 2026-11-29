@@ -1,0 +1,12 @@
+{
+ "updated": 1795986564,
+ "files": {
+  "windows": {
+   "file": "Svoy.exe",
+   "version": "2026.11.30.100",
+   "sha256": "e7a115ef0fa8154819d7bf5115a74aa1716a836a1ef11b39e1f1f1af42f79c41",
+   "size": 7727616,
+   "url": "https://raw.githubusercontent.com/ION-08/svoy/builds/Svoy.exe"
+  }
+ }
+}
