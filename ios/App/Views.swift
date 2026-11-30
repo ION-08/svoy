@@ -6,8 +6,9 @@ extension Color {
     static let bg = Color(red: 0.06, green: 0.075, blue: 0.105)
     static let panel = Color(red: 0.086, green: 0.106, blue: 0.145)
     static let panel2 = Color(red: 0.114, green: 0.137, blue: 0.188)
-    static let acc = Color(red: 0.176, green: 0.831, blue: 0.655)
-    static let acc2 = Color(red: 0.059, green: 0.624, blue: 0.498)
+    static let acc = Color(red: 0.31, green: 0.55, blue: 1.0)      // #4F8CFF
+    static let acc2 = Color(red: 0.36, green: 0.36, blue: 0.96)    // #5B5BF5
+    static let ok = Color(red: 0.20, green: 0.83, blue: 0.55)
     static let mute = Color(red: 0.545, green: 0.584, blue: 0.655)
     static let warn = Color(red: 0.96, green: 0.71, blue: 0.33)
     static let bad = Color(red: 0.95, green: 0.4, blue: 0.36)
@@ -81,7 +82,7 @@ struct ActivationView: View {
                     Text(busy ? "Проверяем код…" : "Активировать").fontWeight(.semibold)
                         .frame(maxWidth: .infinity).padding(16)
                         .background(LinearGradient(colors: [.acc, .acc2], startPoint: .topLeading, endPoint: .bottomTrailing))
-                        .foregroundColor(Color(red: 0.02, green: 0.15, blue: 0.11)).cornerRadius(14)
+                        .foregroundColor(.white).cornerRadius(14)
                 }.disabled(busy).padding(.horizontal, 28)
                 if let e = error { Text(e).foregroundColor(.bad).font(.footnote).multilineTextAlignment(.center).padding(.horizontal, 28) }
                 Spacer(); Spacer()
@@ -125,7 +126,7 @@ struct HomeView: View {
                 }
             }
             .padding(.bottom, 92)
-            TabBar(tab: $tab).padding(.horizontal, 18).padding(.bottom, 6)
+            TabBar(tab: $tab).padding(.horizontal, 24).padding(.bottom, 4)
         }
     }
 }
@@ -133,18 +134,20 @@ struct HomeView: View {
 struct BackgroundView: View {
     @EnvironmentObject var vpn: VPN
     var body: some View {
-        ZStack {
-            LinearGradient(colors: [Color(red: 0.03, green: 0.16, blue: 0.13), Color(red: 0.02, green: 0.09, blue: 0.08), Color(red: 0.015, green: 0.05, blue: 0.05)],
-                           startPoint: .top, endPoint: .bottom)
-            // faint globe
-            Circle().stroke(Color.white.opacity(0.04), lineWidth: 1).frame(width: 520, height: 520).offset(x: 140, y: -120)
-            ForEach(0..<6) { i in
-                Ellipse().stroke(Color.white.opacity(0.03), lineWidth: 1)
-                    .frame(width: CGFloat(520 - i * 80), height: 520).offset(x: 140, y: -120)
+        GeometryReader { g in
+            ZStack {
+                LinearGradient(colors: [Color(red: 0.07, green: 0.09, blue: 0.14), Color(red: 0.035, green: 0.045, blue: 0.075)],
+                               startPoint: .top, endPoint: .bottom)
+                Circle()
+                    .fill((vpn.status == .connected ? Color.ok : Color.acc).opacity(0.16))
+                    .frame(width: g.size.width * 0.9, height: g.size.width * 0.9)
+                    .blur(radius: 80)
+                    .position(x: g.size.width / 2, y: g.size.height * 0.3)
             }
-            Circle().fill(Color.acc.opacity(vpn.status == .connected ? 0.16 : 0.06)).frame(width: 360, height: 360)
-                .blur(radius: 90).offset(y: -170)
-        }.ignoresSafeArea()
+            .frame(width: g.size.width, height: g.size.height)
+            .clipped()
+        }
+        .ignoresSafeArea()
     }
 }
 
@@ -156,11 +159,11 @@ struct TabBar: View {
             item(.servers, "globe.europe.africa.fill", "Серверы")
             item(.settings, "gearshape.fill", "Настройки")
         }
-        .padding(8)
-        .background(.ultraThinMaterial.opacity(0.9))
-        .background(Color(red: 0.05, green: 0.16, blue: 0.14).opacity(0.85))
+        .padding(6)
+        .background(.ultraThinMaterial)
+        .background(Color(red: 0.09, green: 0.11, blue: 0.16).opacity(0.7))
         .clipShape(Capsule())
-        .overlay(Capsule().stroke(Color.acc.opacity(0.18), lineWidth: 1))
+        .overlay(Capsule().stroke(Color.white.opacity(0.08), lineWidth: 1))
         .shadow(color: .black.opacity(0.4), radius: 20, y: 10)
     }
     func item(_ t: Tab, _ icon: String, _ title: String) -> some View {
@@ -171,8 +174,7 @@ struct TabBar: View {
             }
             .foregroundColor(tab == t ? .acc : Color(white: 0.75))
             .frame(maxWidth: .infinity).padding(.vertical, 10)
-            .background(tab == t ? Capsule().fill(Color.acc.opacity(0.14)) : nil)
-            .overlay(tab == t ? Capsule().stroke(Color.acc.opacity(0.5), lineWidth: 1) : nil)
+            .background(tab == t ? Capsule().fill(Color.white.opacity(0.10)) : nil)
         }
     }
 }
@@ -195,7 +197,7 @@ struct VPNScreen: View {
         let s = vpn.servers
         return s.first { $0.name == vpn.tunnel.server } ?? s.first { $0.name == vpn.info.server } ?? s.first
     }
-    var tint: Color { ["on": .acc, "busy": .warn, "err": .bad][phase] ?? Color(white: 0.5) }
+    var tint: Color { ["on": .ok, "busy": .warn, "err": .bad][phase] ?? Color(white: 0.5) }
     var elapsed: String {
         guard phase == "on", let s = vpn.tunnel.since, let d = ISO8601DateFormatter().date(from: s) else { return "00:00:00" }
         let t = Int(max(0, now.timeIntervalSince(d)))
@@ -205,7 +207,7 @@ struct VPNScreen: View {
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(spacing: 22) {
-                Text(elapsed).font(.system(size: 44, weight: .bold, design: .rounded)).monospacedDigit()
+                Text(elapsed).font(.system(size: 40, weight: .semibold, design: .rounded)).monospacedDigit()
                     .foregroundColor(phase == "on" ? .white : Color(white: 0.55)).padding(.top, 18)
                 powerButton
                 statusLine
@@ -216,7 +218,8 @@ struct VPNScreen: View {
                 }
                 serverCard
             }
-            .padding(.horizontal, 20).padding(.bottom, 20)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 20).padding(.bottom, 24)
         }
         .onReceive(tick) { now = $0 }
         .onAppear { spin = true }
@@ -228,14 +231,14 @@ struct VPNScreen: View {
             if vpn.status == .disconnected || vpn.status == .invalid { vpn.connect() } else { vpn.disconnect() }
         } label: {
             ZStack {
-                Circle().fill(RadialGradient(colors: [Color(red: 0.06, green: 0.2, blue: 0.17), Color(red: 0.03, green: 0.11, blue: 0.1)], center: .center, startRadius: 10, endRadius: 130))
-                    .frame(width: 236, height: 236)
-                Circle().stroke(Color.white.opacity(0.06), lineWidth: 1).frame(width: 236, height: 236)
-                Circle().stroke(tint.opacity(phase == "off" ? 0.25 : 1), lineWidth: 5).frame(width: 212, height: 212)
+                Circle().fill(RadialGradient(colors: [Color(red: 0.13, green: 0.16, blue: 0.23), Color(red: 0.07, green: 0.085, blue: 0.13)], center: .center, startRadius: 10, endRadius: 130))
+                    .frame(width: 220, height: 220)
+                Circle().stroke(Color.white.opacity(0.06), lineWidth: 1).frame(width: 220, height: 220)
+                Circle().stroke(tint.opacity(phase == "off" ? 0.25 : 1), lineWidth: 5).frame(width: 196, height: 196)
                     .shadow(color: tint.opacity(phase == "on" ? 0.9 : 0), radius: 16)
                 if phase == "busy" {
                     Circle().trim(from: 0, to: 0.25).stroke(Color.white, style: StrokeStyle(lineWidth: 5, lineCap: .round))
-                        .frame(width: 212, height: 212).rotationEffect(.degrees(spin ? 360 : 0))
+                        .frame(width: 196, height: 196).rotationEffect(.degrees(spin ? 360 : 0))
                         .animation(.linear(duration: 1).repeatForever(autoreverses: false), value: spin)
                 }
                 Circle().stroke(Color.white.opacity(0.05), lineWidth: 1).frame(width: 170, height: 170)
@@ -301,8 +304,8 @@ struct VPNScreen: View {
             }
         }
         .padding(18)
-        .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Color(red: 0.04, green: 0.13, blue: 0.11).opacity(0.85)))
-        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).stroke(Color.acc.opacity(0.16), lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Color(red: 0.10, green: 0.12, blue: 0.17).opacity(0.92)))
+        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(Color.white.opacity(0.07), lineWidth: 1))
     }
 
     func feature(_ icon: String, _ k: String, _ v: String) -> some View {
