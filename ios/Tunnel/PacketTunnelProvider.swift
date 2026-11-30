@@ -11,8 +11,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider, SvoycoreHostProtocol {
 
     override func startTunnel(options: [String: NSObject]?, completionHandler: @escaping (Error?) -> Void) {
         let proto = protocolConfiguration as? NETunnelProviderProtocol
-        guard let state = proto?.providerConfiguration?["state"] as? String
-                ?? UserDefaults(suiteName: "group.info.codix.svoy")?.string(forKey: "state") else {
+        guard let state = proto?.providerConfiguration?["state"] as? String, !state.isEmpty else {
             completionHandler(NSError(domain: "Svoy", code: 1, userInfo: [NSLocalizedDescriptionKey: "Устройство не активировано"]))
             return
         }

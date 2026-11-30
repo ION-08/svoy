@@ -37,7 +37,7 @@ struct TunnelStatus: Codable {
 @MainActor
 final class VPN: ObservableObject {
     static let group = "group.info.codix.svoy"
-    private let defaults = UserDefaults(suiteName: VPN.group)!
+    private let defaults = UserDefaults.standard
 
     @Published var stateJSON: String?
     @Published var info = CoreInfo()

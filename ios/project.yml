@@ -39,7 +39,6 @@ targets:
       path: App/Svoy.entitlements
       properties:
         com.apple.developer.networking.networkextension: [packet-tunnel-provider]
-        com.apple.security.application-groups: [group.info.codix.svoy]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: info.codix.svoy
@@ -66,7 +65,6 @@ targets:
       path: Tunnel/SvoyTunnel.entitlements
       properties:
         com.apple.developer.networking.networkextension: [packet-tunnel-provider]
-        com.apple.security.application-groups: [group.info.codix.svoy]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: info.codix.svoy.tunnel
