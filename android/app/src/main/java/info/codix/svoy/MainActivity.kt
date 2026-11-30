@@ -8,6 +8,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.*
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -44,12 +45,13 @@ import org.json.JSONObject
 import svoycore.Svoycore
 import java.time.Instant
 
-val Acc = Color(0xFF2DD4A7)
-val Acc2 = Color(0xFF0F9F7F)
+val Acc = Color(0xFF4F8CFF)
+val Acc2 = Color(0xFF5B5BF5)
+val Ok = Color(0xFF33D48C)
 val Mute = Color(0xFF8B95A7)
 val Warn = Color(0xFFF5B453)
 val Bad = Color(0xFFF2665B)
-val Card = Color(0xFF0A2120)
+val Card = Color(0xFF1A1F2B)
 
 data class Srv(val name: String, val ip: String, val country: String, val city: String)
 
@@ -72,6 +74,29 @@ class MainActivity : ComponentActivity() {
     private var speedDown by mutableStateOf(0.0)
     private var lastBytes: Triple<Long, Long, Long>? = null
     private var pendingStart = false
+    data class Geo(val ip: String, val country: String, val city: String, val flag: String)
+    private var realIP by mutableStateOf<Geo?>(null)
+    private var exitIP by mutableStateOf<Geo?>(null)
+    private var lastPhase = ""
+
+    private suspend fun lookupIP(): Geo? = withContext(Dispatchers.IO) {
+        for (u in listOf("https://ipwho.is/?lang=ru", "https://ipapi.co/json/")) {
+            try {
+                val c = java.net.URL(u).openConnection() as java.net.HttpURLConnection
+                c.connectTimeout = 6000; c.readTimeout = 6000
+                val j = JSONObject(c.inputStream.bufferedReader().readText())
+                val ip = j.optString("ip"); if (ip.isEmpty()) continue
+                val cc = j.optString("country_code").uppercase()
+                val country = Places.names[cc] ?: j.optString("country", j.optString("country_name", cc))
+                return@withContext Geo(ip, country, j.optString("city"), if (cc.length == 2) Places.flag(cc) else "")
+            } catch (_: Exception) {}
+        }
+        null
+    }
+    private suspend fun updateIP() {
+        val g = lookupIP() ?: return
+        if (phase == "on") exitIP = g else realIP = g
+    }
 
     private val vpnPerm = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         if (it.resultCode == Activity.RESULT_OK && pendingStart) SvoyVpnService.start(this)
@@ -87,8 +112,17 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= 33) notifPerm.launch(android.Manifest.permission.POST_NOTIFICATIONS)
         setContent { MaterialTheme(colorScheme = darkColorScheme(primary = Acc)) { Root() } }
         lifecycleScope.launch {
-            refreshConfig(); ping()
-            while (true) { poll(); delay(1000) }
+            refreshConfig(); ping(); updateIP()
+            while (true) {
+                poll()
+                val p = phase
+                if (p != lastPhase) {
+                    lastPhase = p
+                    if (p == "off") exitIP = null
+                    if (p == "on" || p == "off") launch { delay(1500); updateIP() }
+                }
+                delay(1000)
+            }
         }
     }
 
@@ -143,7 +177,7 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     fun Root() {
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF072A22), Color(0xFF051713), Color(0xFF040C0B))))) {
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF121724), Color(0xFF090B13))))) {
             if (stateJson == null) Activation() else Home()
         }
     }
@@ -171,7 +205,7 @@ class MainActivity : ComponentActivity() {
                     busy = false
                 }
             }, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(top = 14.dp).height(54.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Acc, contentColor = Color(0xFF04251C)), shape = RoundedCornerShape(14.dp)) {
+                colors = ButtonDefaults.buttonColors(containerColor = Acc, contentColor = Color.White), shape = RoundedCornerShape(14.dp)) {
                 Text(if (busy) "Проверяем код…" else "Активировать", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
             }
             err?.let { Text(it, color = Bad, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp)) }
@@ -193,11 +227,11 @@ class MainActivity : ComponentActivity() {
             Box(Modifier.fillMaxSize().padding(bottom = 88.dp)) {
                 when (tab) { 0 -> VpnTab { tab = 1 }; 1 -> ServersTab { tab = 0 }; else -> SettingsTab() }
             }
-            Row(Modifier.align(Alignment.BottomCenter).padding(16.dp).fillMaxWidth().clip(CircleShape)
-                .background(Color(0xFF0B2420)).border(1.dp, Acc.copy(alpha = 0.18f), CircleShape).padding(6.dp)) {
+            Row(Modifier.align(Alignment.BottomCenter).padding(horizontal = 24.dp, vertical = 12.dp).fillMaxWidth().clip(CircleShape)
+                .background(Color(0xE61A1F2B)).border(1.dp, Color.White.copy(alpha = 0.08f), CircleShape).padding(6.dp)) {
                 listOf(Triple(Icons.Filled.Shield, "VPN", 0), Triple(Icons.Filled.Public, "Серверы", 1), Triple(Icons.Filled.Settings, "Настройки", 2)).forEach { (ic, t, i) ->
                     val on = tab == i
-                    Column(Modifier.weight(1f).clip(CircleShape).background(if (on) Acc.copy(alpha = 0.14f) else Color.Transparent)
+                    Column(Modifier.weight(1f).clip(CircleShape).background(if (on) Color.White.copy(alpha = 0.10f) else Color.Transparent)
                         .clickable { tab = i }.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(ic, null, tint = if (on) Acc else Color(0xFFBBBBBB))
                         Text(t, fontSize = 11.sp, color = if (on) Acc else Color(0xFFBBBBBB))
@@ -211,7 +245,7 @@ class MainActivity : ComponentActivity() {
         if (!running) return "off"
         return when (status.optString("state")) { "connected" -> "on"; "error" -> "err"; else -> "busy" }
     }
-    private fun tint(p: String) = when (p) { "on" -> Acc; "busy" -> Warn; "err" -> Bad; else -> Color(0xFF7A7A7A) }
+    private fun tint(p: String) = when (p) { "on" -> Ok; "busy" -> Warn; "err" -> Bad; else -> Color(0xFF7A7A7A) }
     private val current: Srv? get() {
         val s = servers; val name = status.optString("server")
         return s.firstOrNull { it.name == name } ?: s.firstOrNull { it.name == info.optString("server") } ?: s.firstOrNull()
@@ -228,8 +262,8 @@ class MainActivity : ComponentActivity() {
                 "%02d:%02d:%02d".format(s / 3600, s % 3600 / 60, s % 60)
             }
         }.getOrDefault("00:00:00")
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(elapsed, fontSize = 44.sp, fontWeight = FontWeight.Bold, color = if (p == "on") Color.White else Color(0xFF888888), modifier = Modifier.padding(top = 22.dp))
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).animateContentSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(elapsed, fontSize = 40.sp, fontWeight = FontWeight.SemiBold, color = if (p == "on") Color.White else Color(0xFF808080), modifier = Modifier.padding(top = 20.dp))
             Spacer(Modifier.height(20.dp))
             PowerButton(p, tint)
             Spacer(Modifier.height(18.dp))
@@ -244,7 +278,9 @@ class MainActivity : ComponentActivity() {
                 Text(ru(it), color = Color(0xFFF2CCCC), fontSize = 13.sp, modifier = Modifier.padding(top = 12.dp).fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp)).background(Color(0x993D1418)).padding(12.dp))
             }
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(20.dp))
+            IpCard(p)
+            Spacer(Modifier.height(14.dp))
             ServerCard(p, openServers)
             Spacer(Modifier.height(16.dp))
         }
@@ -254,10 +290,10 @@ class MainActivity : ComponentActivity() {
     fun PowerButton(p: String, tint: Color) {
         val inf = rememberInfiniteTransition(label = "spin")
         val angle by inf.animateFloat(0f, 360f, infiniteRepeatable(tween(1000, easing = LinearEasing)), label = "a")
-        Box(Modifier.size(236.dp).clip(CircleShape)
-            .background(Brush.radialGradient(listOf(Color(0xFF0F3329), Color(0xFF081C19))))
+        Box(Modifier.size(220.dp).clip(CircleShape)
+            .background(Brush.radialGradient(listOf(Color(0xFF212838), Color(0xFF121621))))
             .clickable { if (running) disconnect() else connect() }, contentAlignment = Alignment.Center) {
-            Canvas(Modifier.size(212.dp)) {
+            Canvas(Modifier.size(196.dp)) {
                 drawCircle(tint.copy(alpha = if (p == "off") 0.25f else 1f), style = Stroke(5.dp.toPx()))
                 if (p == "busy") rotate(angle) { drawArc(Color.White, -90f, 90f, false, style = Stroke(5.dp.toPx(), cap = StrokeCap.Round)) }
             }
@@ -270,10 +306,40 @@ class MainActivity : ComponentActivity() {
     }
 
     @Composable
+    fun IpCard(p: String) {
+        val c = current
+        val prot = if (p == "on" && exitIP != null) exitIP else c?.let { Geo(it.ip, Places.country(it), it.city.ifEmpty { it.name }, Places.flag(Places.cc(it))) }
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Card.copy(alpha = 0.92f))
+            .border(1.dp, Color.White.copy(alpha = 0.07f), RoundedCornerShape(24.dp)).padding(16.dp)) {
+            IpRow(Icons.Filled.Person, "Ваш IP", realIP, Color(0xFF9AA3B2))
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 14.dp, top = 2.dp, bottom = 2.dp)) {
+                Icon(Icons.Filled.ArrowDownward, null, tint = if (p == "on") Ok else Color(0xFF555B66), modifier = Modifier.size(16.dp))
+            }
+            IpRow(if (p == "on") Icons.Filled.Shield else Icons.Filled.GppMaybe, if (p == "on") "Защищённый IP" else "Будет через", prot, if (p == "on") Ok else Color(0xFF9AA3B2))
+        }
+    }
+
+    @Composable
+    fun IpRow(ic: androidx.compose.ui.graphics.vector.ImageVector, title: String, g: Geo?, color: Color) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
+            Icon(ic, null, tint = color, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, fontSize = 12.sp, color = Mute)
+                Text(g?.ip ?: "определяем…", fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
+            }
+            if (g != null) Column(horizontalAlignment = Alignment.End) {
+                Text("${g.flag} ${g.country}", fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
+                if (g.city.isNotEmpty()) Text(g.city, fontSize = 12.sp, color = Mute, maxLines = 1)
+            }
+        }
+    }
+
+    @Composable
     fun ServerCard(p: String, openServers: () -> Unit) {
         val c = current
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Card.copy(alpha = 0.9f))
-            .border(1.dp, Acc.copy(alpha = 0.16f), RoundedCornerShape(26.dp)).padding(18.dp)) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Card.copy(alpha = 0.92f))
+            .border(1.dp, Color.White.copy(alpha = 0.07f), RoundedCornerShape(24.dp)).padding(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (c != null) {
                     Text(Places.flag(Places.cc(c)), fontSize = 30.sp)
@@ -292,15 +358,14 @@ class MainActivity : ComponentActivity() {
             }
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.Place, null, tint = Acc, modifier = Modifier.size(18.dp))
-                Text(" IP: ", color = Acc)
-                Text(if (p == "on") c?.ip ?: "—" else "—", color = Color(0xFFDDDDDD), modifier = Modifier.weight(1f))
+                Text("Отклик", color = Mute, modifier = Modifier.weight(1f))
                 val ms = if (p == "on") status.optInt("rtt_ms") else (c?.let { pings[it.name] } ?: 0)
-                if (ms > 0) { Text("$ms мс", fontSize = 12.sp, color = Mute); Spacer(Modifier.width(6.dp)); Bars(if (ms < 80) 4 else if (ms < 150) 3 else if (ms < 300) 2 else 1) }
+                if (ms > 0) { Text("$ms мс", color = Color.White); Spacer(Modifier.width(6.dp)); Bars(if (ms < 80) 4 else if (ms < 150) 3 else if (ms < 300) 2 else 1) }
+                else Text("—", color = Mute)
             }
             HorizontalDivider(Modifier.padding(vertical = 12.dp), color = Color.White.copy(alpha = 0.08f))
             Row {
-                Feature(Icons.Filled.VisibilityOff, "РЕАЛЬНЫЙ IP", if (p == "on") "Скрыт" else "Виден")
+                Feature(if (p == "on") Icons.Filled.VisibilityOff else Icons.Filled.Visibility, "РЕАЛЬНЫЙ IP", if (p == "on") "Скрыт" else "Виден")
                 Feature(Icons.Filled.VerifiedUser, "ЗАЩИТА", if (p == "on") "Да" else "Нет")
                 Feature(Icons.Filled.Lock, "ТРАФИК", if (p == "on") fmtBytes(status.optLong("bytes_down") + status.optLong("bytes_up")) else "—")
             }
