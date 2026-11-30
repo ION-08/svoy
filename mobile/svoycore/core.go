@@ -173,8 +173,29 @@ func Activate(code, deviceName, platform string) (string, error) {
 	if code == "" {
 		return "", errors.New("введите код")
 	}
+	// Accept a pasted invite link (…?code=XXX or …/XXX) and Cyrillic look-alikes typed on a Russian keyboard.
+	if i := strings.LastIndex(code, "code="); i >= 0 {
+		code = code[i+5:]
+		if j := strings.IndexAny(code, "&# "); j >= 0 {
+			code = code[:j]
+		}
+	} else if strings.HasPrefix(code, "http") {
+		code = code[strings.LastIndex(strings.TrimRight(code, "/"), "/")+1:]
+		code = strings.TrimRight(code, "/")
+	}
+	cands := []string{code}
+	if lat := strings.NewReplacer("А", "A", "В", "B", "С", "C", "Е", "E", "Н", "H", "К", "K", "М", "M", "О", "O", "Р", "P", "Т", "T", "Х", "X", "У", "Y",
+		"а", "a", "с", "c", "е", "e", "о", "o", "р", "p", "х", "x", "у", "y", "к", "k").Replace(code); lat != code {
+		cands = append(cands, lat)
+	}
 	var r cfgResp
-	if err := call(nil, "/api/v1/activate", map[string]any{"code": code, "platform": platform, "device_name": deviceName}, &r); err != nil {
+	var err error
+	for _, cd := range cands {
+		if err = call(nil, "/api/v1/activate", map[string]any{"code": cd, "platform": platform, "device_name": deviceName}, &r); err == nil {
+			break
+		}
+	}
+	if err != nil {
 		return "", err
 	}
 	c, err := verify(r.Config, r.Sig)

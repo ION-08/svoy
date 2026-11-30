@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -193,9 +194,9 @@ class MainActivity : ComponentActivity() {
             Spacer(Modifier.height(18.dp))
             Text("Добро пожаловать", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Color.White)
             Text("Введите код приглашения — его даёт тот, кто вас пригласил.", color = Mute, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
-            OutlinedTextField(code, { code = it.uppercase() }, singleLine = true, placeholder = { Text("КОД") },
+            OutlinedTextField(code, { code = it.trim() }, singleLine = true, placeholder = { Text("КОД") },
                 textStyle = LocalTextStyle.current.copy(fontSize = 22.sp, textAlign = TextAlign.Center, fontFamily = FontFamily.Monospace),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii),
                 modifier = Modifier.fillMaxWidth().padding(top = 24.dp))
             Button(onClick = {
                 busy = true; err = null
