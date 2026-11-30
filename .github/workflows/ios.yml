@@ -15,7 +15,7 @@ jobs:
       run:
         shell: bash
     env:
-      ASC_KEY_ID: ${{ vars.ASC_KEY_ID || 'Y535QUTRGM' }}
+      ASC_KEY_ID: UHL7G5N374
       ASC_ISSUER_ID: 9c4981a8-0b48-45c0-8b1d-5d0c74b50a81
     steps:
       - uses: actions/checkout@v4
