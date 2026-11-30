@@ -22,6 +22,13 @@ struct CoreInfo: Codable {
     var error: String?
 }
 
+struct GeoIP: Equatable {
+    var ip: String
+    var country: String
+    var city: String
+    var flag: String
+}
+
 struct TunnelStatus: Codable {
     var state: String?
     var server: String?
@@ -48,6 +55,9 @@ final class VPN: ObservableObject {
     @Published var lastError: String?
     @Published var speedDown: Double = 0
     @Published var speedUp: Double = 0
+    @Published var realIP: GeoIP?      // without the tunnel
+    @Published var exitIP: GeoIP?      // through the tunnel
+    private var lastStatus: NEVPNStatus = .invalid
 
     private var manager: NETunnelProviderManager?
     private var timer: Timer?
@@ -63,12 +73,49 @@ final class VPN: ObservableObject {
         reloadInfo()
         Task { await loadManager() }
         NotificationCenter.default.addObserver(forName: .NEVPNStatusDidChange, object: nil, queue: .main) { [weak self] _ in
-            Task { @MainActor in self?.status = self?.manager?.connection.status ?? .invalid }
+            Task { @MainActor in
+                guard let self = self else { return }
+                self.status = self.manager?.connection.status ?? .invalid
+                self.statusChanged()
+            }
         }
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.poll() }
         }
-        Task { await refreshConfig(); await ping() }
+        Task { await refreshConfig(); await ping(); await updateIP() }
+    }
+
+    private func statusChanged() {
+        guard status != lastStatus else { return }
+        lastStatus = status
+        if status == .connected || status == .disconnected {
+            Task { try? await Task.sleep(nanoseconds: 1_500_000_000); await updateIP() }
+        }
+        if status == .disconnected { exitIP = nil }
+    }
+
+    /// Looks up the public IP the internet currently sees.
+    func updateIP() async {
+        guard let g = await VPN.lookup() else { return }
+        if status == .connected { exitIP = g } else { realIP = g }
+    }
+
+    nonisolated static func lookup() async -> GeoIP? {
+        let cfg = URLSessionConfiguration.ephemeral
+        cfg.timeoutIntervalForRequest = 6
+        let session = URLSession(configuration: cfg)
+        for u in ["https://ipwho.is/?lang=ru", "https://ipapi.co/json/"] {
+            guard let url = URL(string: u),
+                  let (d, _) = try? await session.data(from: url),
+                  let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { continue }
+            let ip = j["ip"] as? String ?? ""
+            if ip.isEmpty { continue }
+            let cc = (j["country_code"] as? String ?? "").uppercased()
+            let country = Places.table[cc]?.2 ?? (j["country"] as? String ?? j["country_name"] as? String ?? cc)
+            let city = j["city"] as? String ?? ""
+            return GeoIP(ip: ip, country: country, city: city, flag: Places.flag(cc))
+        }
+        return nil
     }
 
     private func reloadInfo() {

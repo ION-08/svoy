@@ -206,23 +206,72 @@ struct VPNScreen: View {
 
     var body: some View {
         ScrollView(showsIndicators: false) {
-            VStack(spacing: 22) {
+            VStack(spacing: 20) {
                 Text(elapsed).font(.system(size: 40, weight: .semibold, design: .rounded)).monospacedDigit()
-                    .foregroundColor(phase == "on" ? .white : Color(white: 0.55)).padding(.top, 18)
+                    .foregroundColor(phase == "on" ? .white : Color(white: 0.5))
+                    .contentTransition(.numericText())
+                    .padding(.top, 12)
                 powerButton
+                    .padding(.vertical, 4)
                 statusLine
                 if let e = errorText {
                     Text(e).font(.footnote).foregroundColor(Color(red: 0.95, green: 0.8, blue: 0.8))
-                        .padding(12).frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color(red: 0.25, green: 0.08, blue: 0.1).opacity(0.7)).cornerRadius(14)
+                        .padding(14).frame(maxWidth: .infinity, alignment: .leading)
+                        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color(red: 0.25, green: 0.08, blue: 0.1).opacity(0.6)))
+                        .transition(.opacity.combined(with: .move(edge: .top)))
                 }
+                ipCard
                 serverCard
             }
             .frame(maxWidth: .infinity)
-            .padding(.horizontal, 20).padding(.bottom, 24)
+            .padding(.horizontal, 20).padding(.bottom, 28)
+            .animation(.spring(response: 0.45, dampingFraction: 0.85), value: phase)
+            .animation(.easeInOut(duration: 0.3), value: errorText)
         }
         .onReceive(tick) { now = $0 }
         .onAppear { spin = true }
+    }
+
+    // "Your IP" -> "Protected IP" with country and city.
+    var ipCard: some View {
+        VStack(spacing: 0) {
+            ipRow(title: "Ваш IP", g: vpn.realIP, color: Color(white: 0.6), icon: "person.crop.circle")
+            HStack {
+                Rectangle().fill(Color.white.opacity(0.08)).frame(width: 1, height: 18).padding(.leading, 21)
+                Image(systemName: "arrow.down").font(.caption2.weight(.bold)).foregroundColor(phase == "on" ? .ok : Color(white: 0.4))
+                Spacer()
+            }
+            ipRow(title: phase == "on" ? "Защищённый IP" : "Будет через", g: protectedGeo,
+                  color: phase == "on" ? .ok : Color(white: 0.6), icon: phase == "on" ? "lock.shield.fill" : "lock.shield")
+        }
+        .padding(16)
+        .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Color(red: 0.10, green: 0.12, blue: 0.17).opacity(0.92)))
+        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(Color.white.opacity(0.07), lineWidth: 1))
+    }
+
+    var protectedGeo: GeoIP? {
+        if phase == "on", let e = vpn.exitIP { return e }
+        guard let c = current else { return nil }
+        return GeoIP(ip: c.ip, country: Places.country(c), city: c.city ?? c.name, flag: Places.flag(Places.cc(c)))
+    }
+
+    func ipRow(title: String, g: GeoIP?, color: Color, icon: String) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon).font(.system(size: 18)).foregroundColor(color).frame(width: 28)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.caption).foregroundColor(.mute)
+                Text(g?.ip ?? "определяем…").font(.system(.body, design: .monospaced).weight(.semibold)).foregroundColor(.white)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+            }
+            Spacer(minLength: 8)
+            if let g = g {
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text("\(g.flag) \(g.country)").font(.subheadline.weight(.semibold)).foregroundColor(.white).lineLimit(1)
+                    if !g.city.isEmpty { Text(g.city).font(.caption).foregroundColor(.mute).lineLimit(1) }
+                }
+            }
+        }
+        .padding(.vertical, 4)
     }
 
     var powerButton: some View {
@@ -285,18 +334,17 @@ struct VPNScreen: View {
                 }
             }
             HStack {
-                Image(systemName: "mappin.and.ellipse").foregroundColor(.acc)
-                Text("IP: ").foregroundColor(.acc) + Text(phase == "on" ? (current?.ip ?? "—") : "—").foregroundColor(Color(white: 0.85))
+                Text("Отклик").font(.subheadline).foregroundColor(.mute)
                 Spacer()
                 let ms = phase == "on" ? (vpn.tunnel.rtt_ms ?? 0) : (current.flatMap { vpn.pings[$0.name] } ?? 0)
                 if ms > 0 {
-                    Text("\(ms) мс").font(.caption).foregroundColor(.mute)
+                    Text("\(ms) мс").font(.subheadline).foregroundColor(.white)
                     SignalBars(level: ms < 80 ? 4 : ms < 150 ? 3 : ms < 300 ? 2 : 1)
-                }
-            }.font(.subheadline)
+                } else { Text("—").foregroundColor(.mute) }
+            }
             Divider().background(Color.white.opacity(0.08))
             HStack(spacing: 0) {
-                feature("eye.slash.fill", "РЕАЛЬНЫЙ IP", phase == "on" ? "Скрыт" : "Виден")
+                feature(phase == "on" ? "eye.slash.fill" : "eye.fill", "РЕАЛЬНЫЙ IP", phase == "on" ? "Скрыт" : "Виден")
                 Divider().frame(height: 46).background(Color.white.opacity(0.08))
                 feature("checkmark.shield.fill", "ЗАЩИТА", phase == "on" ? "Да" : "Нет")
                 Divider().frame(height: 46).background(Color.white.opacity(0.08))
@@ -304,6 +352,7 @@ struct VPNScreen: View {
             }
         }
         .padding(18)
+        .frame(maxWidth: .infinity)
         .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Color(red: 0.10, green: 0.12, blue: 0.17).opacity(0.92)))
         .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(Color.white.opacity(0.07), lineWidth: 1))
     }
