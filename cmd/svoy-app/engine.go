@@ -1,6 +1,6 @@
 // svoy-app: desktop app (Windows first). One binary, two roles:
-//   * launcher (normal user): starts the engine if needed, opens the window;
-//   * engine (administrator): runs the tunnel and serves the UI on 127.0.0.1.
+//   - launcher (normal user): starts the engine if needed, opens the window;
+//   - engine (administrator): runs the tunnel and serves the UI on 127.0.0.1.
 package main
 
 import (
@@ -80,15 +80,15 @@ type appCfg struct {
 }
 
 type state struct {
-	DeviceID    uint32          `json:"device_id"`
-	Key         string          `json:"key"`
-	DeviceName  string          `json:"device_name"`
-	Config      []byte          `json:"config"` // exact signed bytes (base64 in the file)
-	Sig         string          `json:"sig"`
-	Mode        string          `json:"mode"`
-	Server      string          `json:"server"`
-	AutoConnect bool            `json:"autoconnect"`
-	LastRefresh int64           `json:"last_refresh"`
+	DeviceID    uint32 `json:"device_id"`
+	Key         string `json:"key"`
+	DeviceName  string `json:"device_name"`
+	Config      []byte `json:"config"` // exact signed bytes (base64 in the file)
+	Sig         string `json:"sig"`
+	Mode        string `json:"mode"`
+	Server      string `json:"server"`
+	AutoConnect bool   `json:"autoconnect"`
+	LastRefresh int64  `json:"last_refresh"`
 
 	cfg appCfg
 }
@@ -294,15 +294,15 @@ func (e *engine) refresh() (bool, error) {
 // ---- engine -------------------------------------------------------------------
 
 type engine struct {
-	mu      sync.Mutex
-	dir     string
-	st      *state
-	cl      *client.Client
-	done    chan struct{}
-	runErr  string
-	events  []string
-	token   string
-	pings   map[string]int
+	mu       sync.Mutex
+	dir      string
+	st       *state
+	cl       *client.Client
+	done     chan struct{}
+	runErr   string
+	events   []string
+	token    string
+	pings    map[string]int
 	errSince time.Time
 }
 
@@ -468,8 +468,8 @@ func (e *engine) background() {
 		if st == nil {
 			continue
 		}
-		due := time.Since(time.Unix(st.LastRefresh, 0)) > 30*time.Minute
-		if (due || failing) && time.Since(last) > 3*time.Minute {
+		due := time.Since(time.Unix(st.LastRefresh, 0)) > 5*time.Minute
+		if (due || failing) && time.Since(last) > 2*time.Minute {
 			last = time.Now()
 			changed, err := e.refresh()
 			if err != nil {
@@ -698,6 +698,7 @@ func serveEngine(dir string, ln net.Listener) {
 	}
 	go e.background()
 	go e.pingServers()
+	go platformExtras(e)
 	srv := &http.Server{Handler: e.handler(), ReadHeaderTimeout: 5 * time.Second}
 	log.Printf("engine %s on %s", version, ln.Addr())
 	log.Fatal(srv.Serve(ln))

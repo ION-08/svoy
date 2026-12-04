@@ -23,3 +23,5 @@ func main() {
 	}
 	serveEngine(*dir, ln)
 }
+
+func platformExtras(*engine) {}

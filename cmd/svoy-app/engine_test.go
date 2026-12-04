@@ -91,3 +91,20 @@ func TestActivateRefresh(t *testing.T) {
 		t.Fatal("tampered accepted")
 	}
 }
+
+func TestNewerVersion(t *testing.T) {
+	cases := []struct {
+		r, l string
+		want bool
+	}{
+		{"2026.12.4.2100", "2026.11.30.100", true},
+		{"2026.11.30.100", "2026.11.30.100", false},
+		{"2026.11.30.99", "2026.11.30.100", false},
+		{"2026.12.4.2100", "dev", false},
+	}
+	for _, c := range cases {
+		if got := newerVersion(c.r, c.l); got != c.want {
+			t.Errorf("newerVersion(%q,%q)=%v", c.r, c.l, got)
+		}
+	}
+}
