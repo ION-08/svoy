@@ -20,7 +20,8 @@ case "$SITE" in photo) NAME="Северный свет";; games) NAME="Тихи�
 
 say "Checking DNS for $DOMAIN"
 MYIP=$(curl -4 -s --max-time 5 https://api.ipify.org || true)
-DNSIP=$(curl -s -H "accept: application/dns-json" "https://cloudflare-dns.com/dns-query?name=$DOMAIN&type=A" | grep -o "\"data\":\"[0-9.]*\"" | head -1 | cut -d\" -f4)
+DNSIP=$( (getent ahostsv4 "$DOMAIN" || true) | awk 'NR==1{print $1}')
+[ -n "$DNSIP" ] || DNSIP=$( (curl -s --max-time 8 -H "accept: application/dns-json" "https://dns.google/resolve?name=$DOMAIN&type=A" || true) | grep -o '"data":"[0-9.]*"' | head -1 | cut -d'"' -f4 || true)
 echo "this server: ${MYIP:-unknown}, $DOMAIN -> ${DNSIP:-not found}"
 if [ -n "$MYIP" ] && [ "$MYIP" != "$DNSIP" ]; then
   echo "ERROR: $DOMAIN does not point to this server yet. Fix the A record and retry."; exit 1
